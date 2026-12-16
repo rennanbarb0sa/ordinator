@@ -74,6 +74,9 @@ private fun App(pedido: MutableState<Intent?>) {
             pilha.clear()
             pilha.add(Tela.Pessoa(id))
         }
+        if (i.getBooleanExtra(Avisos.EXTRA_ATUALIZAR, false)) {
+            Atualizador.verificar()?.let { atualizacao = it }
+        }
         i.getStringExtra(Avisos.EXTRA_ID)?.let { id ->
             aba = 0
             pilha.clear()
@@ -81,7 +84,7 @@ private fun App(pedido: MutableState<Intent?>) {
         }
     }
 
-    LaunchedEffect(Unit) { atualizacao = Atualizador.verificar() }
+    LaunchedEffect(Unit) { if (Dados.ajustes.value.atualizarSozinho) atualizacao = Atualizador.verificar() }
 
     BackHandler(enabled = pilha.isNotEmpty()) { pilha.removeAt(pilha.lastIndex) }
     val voltar: () -> Unit = { if (pilha.isNotEmpty()) pilha.removeAt(pilha.lastIndex) }

@@ -5,4 +5,5 @@ Primeira versão do Ordinator.
 - Avisos: X dias antes e todo dia depois de vencida, com botões Copiar código, Já paguei e Adiar 1 dia
 - Cobranças: quem te deve, quanto já pagou, histórico e lembrete a cada N dias
 - No dia combinado chega o aviso "Cobrar no WhatsApp", que abre a conversa com a mensagem pronta (tom leve, normal ou firme, com sua chave Pix)
-- Atualização pelo próprio app
+- Atualização automática: procura versão nova todo dia e ao abrir o app, avisa e instala com um toque (dá para desligar em Ajustes)
+- Ícone novo do Ordinator

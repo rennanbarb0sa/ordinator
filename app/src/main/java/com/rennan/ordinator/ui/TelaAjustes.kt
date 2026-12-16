@@ -85,6 +85,18 @@ fun TelaAjustes(aoAchar: (VersaoNova) -> Unit) {
             Text("Ordinator ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})", fontSize = 15.sp, color = Texto)
             Text("Seus dados ficam só neste celular.", fontSize = 12.sp, color = TextoSuave)
             Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Atualização automática", fontSize = 15.sp, color = Texto)
+                    Text("Procura versão nova todo dia e ao abrir o app, e avisa para instalar", fontSize = 12.sp, color = TextoSuave)
+                }
+                Switch(
+                    checked = a.atualizarSozinho,
+                    onCheckedChange = { Dados.salvarAjustes(a.copy(atualizarSozinho = it)) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = Verde),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
             BotaoGrande(if (procurando) "Procurando…" else "Procurar atualização", Verde, contorno = true) {
                 if (procurando) return@BotaoGrande
                 procurando = true

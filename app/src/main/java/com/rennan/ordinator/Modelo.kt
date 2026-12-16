@@ -122,9 +122,10 @@ data class Ajustes(
     val horaAviso: Int = 8,
     val diasAntes: Int = 5,
     val avisarNoDia: Boolean = false,
+    val atualizarSozinho: Boolean = true,
 ) {
     fun json() = JSONObject().put("nome", nome).put("chavePix", chavePix).put("horaAviso", horaAviso)
-        .put("diasAntes", diasAntes).put("avisarNoDia", avisarNoDia)
+        .put("diasAntes", diasAntes).put("avisarNoDia", avisarNoDia).put("atualizarSozinho", atualizarSozinho)
 
     companion object {
         fun de(o: JSONObject?) = if (o == null) Ajustes() else Ajustes(
@@ -133,6 +134,7 @@ data class Ajustes(
             horaAviso = o.optInt("horaAviso", 8),
             diasAntes = o.optInt("diasAntes", 5),
             avisarNoDia = o.optBoolean("avisarNoDia", false),
+            atualizarSozinho = o.optBoolean("atualizarSozinho", true),
         )
     }
 }

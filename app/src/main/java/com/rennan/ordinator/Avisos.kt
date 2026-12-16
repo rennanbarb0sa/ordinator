@@ -16,6 +16,9 @@ import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -27,6 +30,7 @@ import java.time.ZoneId
 object Avisos {
     const val CANAL_CONTAS = "contas"
     const val CANAL_COBRANCAS = "cobrancas"
+    const val CANAL_ATUALIZACAO = "atualizacao"
 
     const val DISPARAR = "com.rennan.ordinator.DISPARAR"
     const val PAGUEI = "com.rennan.ordinator.PAGUEI"
@@ -36,6 +40,7 @@ object Avisos {
     const val EXTRA_ID = "id"
     const val EXTRA_COBRAR = "cobrar"
     const val EXTRA_PESSOA = "pessoa"
+    const val EXTRA_ATUALIZAR = "atualizar"
 
     fun criarCanais(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -47,6 +52,26 @@ object Avisos {
             NotificationChannel(CANAL_COBRANCAS, "Cobranças", NotificationManager.IMPORTANCE_HIGH)
                 .apply { description = "Dia de cobrar quem te deve" },
         )
+        nm.createNotificationChannel(
+            NotificationChannel(CANAL_ATUALIZACAO, "Atualizações", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Versão nova do Ordinator disponível" },
+        )
+    }
+
+    /** Procura versão nova no GitHub; se achar, avisa. Tocar no aviso abre o app já na tela de atualizar. */
+    suspend fun procurarAtualizacao(ctx: Context) {
+        if (!Dados.ajustes.value.atualizarSozinho || !podeNotificar(ctx)) return
+        val v = Atualizador.verificar() ?: return
+        val b = NotificationCompat.Builder(ctx, CANAL_ATUALIZACAO)
+            .setSmallIcon(R.drawable.ic_notificacao)
+            .setContentTitle("Ordinator ${v.nome} disponível")
+            .setContentText("Toque para atualizar")
+            .setContentIntent(abrirApp(ctx, 7) { putExtra(EXTRA_ATUALIZAR, true) })
+            .setAutoCancel(true)
+        try {
+            NotificationManagerCompat.from(ctx).notify(7, b.build())
+        } catch (_: SecurityException) {
+        }
     }
 
     /** Agenda o próximo aviso diário. */
@@ -107,7 +132,7 @@ object Avisos {
             val n = numero(c.id)
             val corpo = if (c.estimado) "$texto · valor estimado, toque para atualizar" else texto
             val b = NotificationCompat.Builder(ctx, CANAL_CONTAS)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_notificacao)
                 .setContentTitle(titulo)
                 .setContentText(corpo)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(corpo))
@@ -135,7 +160,7 @@ object Avisos {
             }
             val n = numero(p.id)
             val b = NotificationCompat.Builder(ctx, CANAL_COBRANCAS)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_notificacao)
                 .setContentTitle(titulo)
                 .setContentText(texto)
                 .setContentIntent(abrirApp(ctx, n) { putExtra(EXTRA_PESSOA, p.id) })
@@ -160,6 +185,15 @@ class AvisoReceiver : BroadcastReceiver() {
             Avisos.DISPARAR -> {
                 Avisos.verificar(ctx)
                 Avisos.agendar(ctx)
+                // Procura atualização em segundo plano (precisa de internet, então não trava o aviso).
+                val pendente = goAsync()
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        Avisos.procurarAtualizacao(ctx)
+                    } finally {
+                        pendente.finish()
+                    }
+                }
             }
             Avisos.PAGUEI -> if (id != null) {
                 Dados.marcarPaga(id, true)
