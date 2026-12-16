@@ -1,4 +1,4 @@
-# RConta — contas a pagar e cobranças
+# Ordinator — contas a pagar e cobranças
 
 App Android (Kotlin + Jetpack Compose). Seus dados ficam só no celular.
 
@@ -23,7 +23,7 @@ App Android (Kotlin + Jetpack Compose). Seus dados ficam só no celular.
 ## Gerar o APK
 
 Cada envio para `main` roda o Actions ("Gerar APK", ~5 min) e publica o APK em **Releases**.
-Precisa do segredo `RCONTA_SENHA` (Settings → Secrets and variables → Actions).
+Precisa do segredo `ORDINATOR_SENHA` (Settings → Secrets and variables → Actions).
 
 ## Limites honestos
 

@@ -1,4 +1,4 @@
-package com.rennan.rconta
+package com.rennan.ordinator
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,7 +44,7 @@ fun FolhaAtualizacao(versao: VersaoNova, fechar: () -> Unit) {
     fun atualizar() {
         if (baixando) return
         if (!Atualizador.podeInstalar(ctx)) {
-            mensagem = "Permita que o RConta instale apps e toque em Atualizar de novo."
+            mensagem = "Permita que o Ordinator instale apps e toque em Atualizar de novo."
             Atualizador.pedirPermissao(ctx)
             return
         }
@@ -63,7 +63,7 @@ fun FolhaAtualizacao(versao: VersaoNova, fechar: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = fechar, containerColor = Color.White) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-            Text("RConta ${versao.nome}", color = Color(0xFF0F172A), fontSize = 18.sp, fontWeight = FontWeight.Medium)
+            Text("Ordinator ${versao.nome}", color = Color(0xFF0F172A), fontSize = 18.sp, fontWeight = FontWeight.Medium)
             Text("Você está na ${BuildConfig.VERSION_NAME}", color = CINZA, fontSize = 13.sp)
 
             if (versao.notas.isNotBlank()) {

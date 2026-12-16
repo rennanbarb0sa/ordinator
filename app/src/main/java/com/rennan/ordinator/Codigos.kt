@@ -1,4 +1,4 @@
-package com.rennan.rconta
+package com.rennan.ordinator
 
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit

@@ -1,4 +1,4 @@
-package com.rennan.rconta
+package com.rennan.ordinator
 
 import android.content.Context
 import android.content.Intent
@@ -20,7 +20,7 @@ data class VersaoNova(val nome: String, val build: Int, val notas: String, val u
  * baixa o APK e abre o instalador do Android (você só confirma).
  */
 object Atualizador {
-    private const val API = "https://api.github.com/repos/rennanbarb0sa/rconta/releases/latest"
+    private const val API = "https://api.github.com/repos/rennanbarb0sa/ordinator/releases/latest"
 
     suspend fun verificar(): VersaoNova? = withContext(Dispatchers.IO) {
         runCatching {
@@ -47,7 +47,7 @@ object Atualizador {
                 notas = json.optString("body", "").trim(),
                 urlApk = url ?: return@runCatching null,
             )
-        }.onFailure { android.util.Log.w("RConta", "Falha ao procurar atualização: ${it.message}") }.getOrNull()
+        }.onFailure { android.util.Log.w("Ordinator", "Falha ao procurar atualização: ${it.message}") }.getOrNull()
     }
 
     /** Baixa o APK para a pasta temporária do app. [progresso] vai de 0 a 1. */
@@ -57,7 +57,7 @@ object Atualizador {
                 mkdirs()
                 listFiles()?.forEach { it.delete() }
             }
-            val destino = File(pasta, "RConta-${v.nome}.apk")
+            val destino = File(pasta, "Ordinator-${v.nome}.apk")
             val conexao = (URL(v.urlApk).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true
                 connectTimeout = 10000
@@ -78,10 +78,10 @@ object Atualizador {
                 }
             }
             destino
-        }.onFailure { android.util.Log.w("RConta", "Falha ao baixar atualização: ${it.message}") }.getOrNull()
+        }.onFailure { android.util.Log.w("Ordinator", "Falha ao baixar atualização: ${it.message}") }.getOrNull()
     }
 
-    /** O Android exige que você permita, uma vez, que o RConta instale apps. */
+    /** O Android exige que você permita, uma vez, que o Ordinator instale apps. */
     fun podeInstalar(ctx: Context): Boolean = ctx.packageManager.canRequestPackageInstalls()
 
     fun pedirPermissao(ctx: Context) {

@@ -1,4 +1,4 @@
-Primeira versão do RConta.
+Primeira versão do Ordinator.
 
 - Contas: cadastre digitando, pela câmera, foto ou PDF do boleto, ou colando o Pix copia e cola (valor e vencimento preenchem sozinhos)
 - Contas que se repetem: fixa, valor que muda (luz, água) e parcelada (para na última parcela)

@@ -1,4 +1,4 @@
-package com.rennan.rconta.ui
+package com.rennan.ordinator.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

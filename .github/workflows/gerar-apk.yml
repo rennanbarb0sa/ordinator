@@ -12,7 +12,7 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     env:
-      RCONTA_SENHA: ${{ secrets.RCONTA_SENHA }}
+      ORDINATOR_SENHA: ${{ secrets.ORDINATOR_SENHA }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,11 +28,11 @@ jobs:
       # Abre a chave de assinatura fixa (sem ela, uma versão não instala por cima da outra).
       - name: Preparar assinatura
         run: |
-          if [ -z "$RCONTA_SENHA" ]; then
-            echo "::error::Falta o segredo RCONTA_SENHA em Settings > Secrets and variables > Actions"
+          if [ -z "$ORDINATOR_SENHA" ]; then
+            echo "::error::Falta o segredo ORDINATOR_SENHA em Settings > Secrets and variables > Actions"
             exit 1
           fi
-          openssl enc -d -aes-256-cbc -pbkdf2 -in assinatura/rconta.jks.enc -out app/rconta.jks -pass env:RCONTA_SENHA
+          openssl enc -d -aes-256-cbc -pbkdf2 -in assinatura/ordinator.jks.enc -out app/ordinator.jks -pass env:ORDINATOR_SENHA
 
       - name: Compilar
         run: gradle assembleRelease -PbuildNumber=${{ github.run_number }} --stacktrace
@@ -41,20 +41,20 @@ jobs:
         run: |
           VERSAO=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"(.*)".*/\1/')
           echo "VERSAO=$VERSAO" >> "$GITHUB_ENV"
-          cp app/build/outputs/apk/release/app-release.apk "RConta-$VERSAO.apk"
+          cp app/build/outputs/apk/release/app-release.apk "Ordinator-$VERSAO.apk"
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
-          name: RConta-apk
-          path: RConta-*.apk
+          name: Ordinator-apk
+          path: Ordinator-*.apk
 
       # Cada versão fica salva em Releases; o app procura a mais nova aqui para se atualizar.
       - name: Publicar em Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSAO }}-build${{ github.run_number }}
-          name: RConta ${{ env.VERSAO }} (build ${{ github.run_number }})
+          name: Ordinator ${{ env.VERSAO }} (build ${{ github.run_number }})
           body_path: NOVIDADES.md
-          files: RConta-*.apk
+          files: Ordinator-*.apk
           make_latest: true

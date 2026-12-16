@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RConta"
+rootProject.name = "Ordinator"
 include(":app")

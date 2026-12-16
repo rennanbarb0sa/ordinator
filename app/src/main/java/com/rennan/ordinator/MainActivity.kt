@@ -1,4 +1,4 @@
-package com.rennan.rconta
+package com.rennan.ordinator
 
 import android.Manifest
 import android.content.Intent
@@ -16,7 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
-import com.rennan.rconta.ui.*
+import com.rennan.ordinator.ui.*
 
 /** Telas que abrem por cima das abas. */
 sealed interface Tela {

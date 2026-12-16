@@ -1,4 +1,4 @@
-package com.rennan.rconta.ui
+package com.rennan.ordinator.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rennan.rconta.*
+import com.rennan.ordinator.*
 import kotlinx.coroutines.launch
 
 @Composable
@@ -30,7 +30,7 @@ fun TelaAjustes(aoAchar: (VersaoNova) -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-        Cabecalho("RConta", "Ajustes")
+        Cabecalho("Ordinator", "Ajustes")
 
         Secao("Você")
         Cartao {
@@ -82,7 +82,7 @@ fun TelaAjustes(aoAchar: (VersaoNova) -> Unit) {
 
         Secao("Sobre")
         Cartao {
-            Text("RConta ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})", fontSize = 15.sp, color = Texto)
+            Text("Ordinator ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})", fontSize = 15.sp, color = Texto)
             Text("Seus dados ficam só neste celular.", fontSize = 12.sp, color = TextoSuave)
             Spacer(Modifier.height(10.dp))
             BotaoGrande(if (procurando) "Procurando…" else "Procurar atualização", Verde, contorno = true) {

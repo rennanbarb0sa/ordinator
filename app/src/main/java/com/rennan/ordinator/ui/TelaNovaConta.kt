@@ -1,4 +1,4 @@
-package com.rennan.rconta.ui
+package com.rennan.ordinator.ui
 
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rennan.rconta.*
+import com.rennan.ordinator.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 

@@ -1,4 +1,4 @@
-package com.rennan.rconta.ui
+package com.rennan.ordinator.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rennan.rconta.*
+import com.rennan.ordinator.*
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter

@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.rennan.rconta"
+    namespace = "com.rennan.ordinator"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.rennan.rconta"
+        applicationId = "com.rennan.ordinator"
         minSdk = 29
         targetSdk = 35
         // O número da compilação do GitHub vira o versionCode: cada versão nova é sempre maior.
@@ -18,15 +18,15 @@ android {
     }
 
     // Assinatura fixa: sem ela o Android recusa instalar uma versão por cima da outra.
-    // A chave fica cifrada em assinatura/rconta.jks.enc e só é aberta no GitHub com o segredo RCONTA_SENHA.
-    val chave = file("rconta.jks")
+    // A chave fica cifrada em assinatura/ordinator.jks.enc e só é aberta no GitHub com o segredo ORDINATOR_SENHA.
+    val chave = file("ordinator.jks")
     signingConfigs {
-        create("rconta") {
+        create("ordinator") {
             if (chave.exists()) {
                 storeFile = chave
-                storePassword = System.getenv("RCONTA_SENHA")
-                keyAlias = "rconta"
-                keyPassword = System.getenv("RCONTA_SENHA")
+                storePassword = System.getenv("ORDINATOR_SENHA")
+                keyAlias = "ordinator"
+                keyPassword = System.getenv("ORDINATOR_SENHA")
             }
         }
     }
@@ -34,7 +34,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (chave.exists()) signingConfigs.getByName("rconta") else signingConfigs.getByName("debug")
+            signingConfig = if (chave.exists()) signingConfigs.getByName("ordinator") else signingConfigs.getByName("debug")
         }
     }
 

@@ -1,4 +1,4 @@
-package com.rennan.rconta
+package com.rennan.ordinator
 
 import android.content.Context
 import android.util.Log
@@ -41,7 +41,7 @@ object Dados {
                 _contas.value = (0 until c.length()).map { Conta.de(c.getJSONObject(it)) }
                 _cobrancas.value = (0 until p.length()).map { Cobranca.de(p.getJSONObject(it)) }
                 _ajustes.value = Ajustes.de(o.optJSONObject("ajustes"))
-            }.onFailure { Log.e("RConta", "Falha ao ler dados", it) }
+            }.onFailure { Log.e("Ordinator", "Falha ao ler dados", it) }
         }
         atualizarRecorrentes()
     }

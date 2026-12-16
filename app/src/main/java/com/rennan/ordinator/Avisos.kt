@@ -1,4 +1,4 @@
-package com.rennan.rconta
+package com.rennan.ordinator
 
 import android.Manifest
 import android.app.AlarmManager
@@ -28,10 +28,10 @@ object Avisos {
     const val CANAL_CONTAS = "contas"
     const val CANAL_COBRANCAS = "cobrancas"
 
-    const val DISPARAR = "com.rennan.rconta.DISPARAR"
-    const val PAGUEI = "com.rennan.rconta.PAGUEI"
-    const val COPIAR = "com.rennan.rconta.COPIAR"
-    const val ADIAR = "com.rennan.rconta.ADIAR"
+    const val DISPARAR = "com.rennan.ordinator.DISPARAR"
+    const val PAGUEI = "com.rennan.ordinator.PAGUEI"
+    const val COPIAR = "com.rennan.ordinator.COPIAR"
+    const val ADIAR = "com.rennan.ordinator.ADIAR"
 
     const val EXTRA_ID = "id"
     const val EXTRA_COBRAR = "cobrar"

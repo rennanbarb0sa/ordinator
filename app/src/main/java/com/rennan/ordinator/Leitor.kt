@@ -1,4 +1,4 @@
-package com.rennan.rconta
+package com.rennan.ordinator
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -34,7 +34,7 @@ object Leitor {
             .addOnSuccessListener { resultado(it.rawValue) }
             .addOnCanceledListener { resultado(null) }
             .addOnFailureListener {
-                Log.e("RConta", "Leitor da câmera falhou", it)
+                Log.e("Ordinator", "Leitor da câmera falhou", it)
                 resultado(null)
             }
     }
@@ -50,7 +50,7 @@ object Leitor {
 
     suspend fun foto(ctx: Context, uri: Uri): String? = runCatching {
         ler(InputImage.fromFilePath(ctx, uri))
-    }.onFailure { Log.e("RConta", "Falha ao ler foto", it) }.getOrNull()
+    }.onFailure { Log.e("Ordinator", "Falha ao ler foto", it) }.getOrNull()
 
     /** Desenha as primeiras páginas do PDF em alta resolução e procura o código em cada uma. */
     suspend fun pdf(ctx: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
@@ -73,6 +73,6 @@ object Leitor {
                 }
             }
             null
-        }.onFailure { Log.e("RConta", "Falha ao ler PDF", it) }.getOrNull()
+        }.onFailure { Log.e("Ordinator", "Falha ao ler PDF", it) }.getOrNull()
     }
 }
