@@ -1,5 +1,7 @@
-Ordinator 0.2.0
+Ordinator 0.3.0
 
-- Bloqueio com digital: liga em Ajustes > Segurança. Pede digital, rosto ou o PIN do celular para abrir o app
-- Se você sair do app por mais de 1 minuto, pede a digital de novo (ir ao WhatsApp ou à câmera rapidinho não trava)
-- Com o bloqueio ligado, o conteúdo do app some da tela de apps recentes
+- Cobrança parcelada: ao cadastrar quem te deve, escolha "Parcelado (todo mês)", quantas vezes e o valor de cada parcela (ex.: 4x de R$ 200, todo dia 01)
+- A ficha da pessoa mostra cada parcela com a data e a situação (paga, em aberto, atrasada), além da barra de progresso
+- Cada parcela tem o seu aviso no dia, com o botão "Cobrar no WhatsApp"
+- A mensagem de cobrança já vai com o valor e o número da parcela; pagamentos vão quitando as parcelas em ordem
+- Quem já está cadastrado continua igual (à vista); para parcelar, toque em Editar

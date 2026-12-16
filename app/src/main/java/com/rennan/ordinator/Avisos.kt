@@ -151,11 +151,15 @@ object Avisos {
 
         for (p in Dados.cobrancas.value) {
             if (p.quitada) continue
-            val atraso = h - p.vencimento
+            val atraso = h - p.vencAtual
+            // Alguma parcela em aberto vence hoje?
+            val venceHoje = (0 until p.n).any { p.vencDaParcela(it) == h && !p.parcelaPaga(it) }
+            val parcela = p.rotuloParcela(h).let { if (it.isEmpty()) "" else " · $it" }
             val (titulo, texto) = when {
-                atraso == 0L -> "🤝 Hoje é o dia de cobrar ${p.primeiroNome}" to "${dinheiro(p.falta)}${p.descricao.let { if (it.isBlank()) "" else " · $it" }}"
                 atraso > 0 && p.lembrarCada > 0 && atraso % p.lembrarCada == 0L ->
-                    "🤝 ${p.primeiroNome} está atrasado há ${dias(atraso)}" to "${dinheiro(p.falta)} · era para ${ddmm(p.vencimento)}"
+                    "🤝 ${p.primeiroNome} está atrasado há ${dias(atraso)}" to "${dinheiro(p.aCobrar(h))}$parcela · era para ${ddmm(p.vencAtual)}"
+                venceHoje || atraso == 0L -> "🤝 Hoje é o dia de cobrar ${p.primeiroNome}" to
+                    "${dinheiro(p.aCobrar(h))}$parcela${p.descricao.let { if (it.isBlank()) "" else " · $it" }}"
                 else -> continue
             }
             val n = numero(p.id)

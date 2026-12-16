@@ -40,22 +40,24 @@ object WhatsApp {
         hojeDia: Long = hoje(),
     ): String {
         val nome = c.primeiroNome.ifBlank { "tudo bem" }
-        val atraso = hojeDia - c.vencimento
-        val valor = if (comValor) " de ${dinheiro(c.falta)}" else ""
+        val venc = c.vencAtual
+        val atraso = hojeDia - venc
+        val parcela = c.rotuloParcela(hojeDia).let { if (it.isEmpty()) "" else " ($it)" }
+        val valor = (if (comValor) " de ${dinheiro(c.aCobrar(hojeDia))}" else "") + parcela
         val sobre = c.descricao.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
         val quando = when {
-            atraso > 0 -> "que ficou pra dia ${ddmm(c.vencimento)}"
+            atraso > 0 -> "que ficou pra dia ${ddmm(venc)}"
             atraso == 0L -> "que ficou pra hoje"
-            else -> "que fica pra dia ${ddmm(c.vencimento)}"
+            else -> "que fica pra dia ${ddmm(venc)}"
         }
         val corpo = when (tom) {
             Tom.LEVE -> "Oi $nome, tudo bem? 😊 Só passando pra lembrar daquele valor$valor$sobre $quando. Quando der, me avisa!"
             Tom.NORMAL -> "Oi $nome, tudo bem? Passando pra lembrar daquele valor$valor$sobre $quando. Consegue acertar essa semana?"
             Tom.FIRME -> if (atraso > 0) {
-                "Olá $nome. O pagamento$valor$sobre, combinado para ${ddmm(c.vencimento)}, está atrasado há ${dias(atraso)}. " +
+                "Olá $nome. O pagamento$valor$sobre, combinado para ${ddmm(venc)}, está atrasado há ${dias(atraso)}. " +
                     "Preciso que você acerte até ${ddmm(hojeDia + 3)}."
             } else {
-                "Olá $nome. Lembrando do pagamento$valor$sobre, combinado para ${ddmm(c.vencimento)}. Conto com você."
+                "Olá $nome. Lembrando do pagamento$valor$sobre, combinado para ${ddmm(venc)}. Conto com você."
             }
         }
         val sb = StringBuilder(corpo)

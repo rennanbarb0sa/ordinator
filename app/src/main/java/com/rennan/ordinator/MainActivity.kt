@@ -151,7 +151,7 @@ private fun App(pedido: MutableState<Intent?>) {
         i.getStringExtra(Avisos.EXTRA_COBRAR)?.let { id ->
             Dados.cobranca(id)?.let { c ->
                 aba = 1
-                WhatsApp.cobrar(ctx, c, WhatsApp.mensagem(c, if (hoje() - c.vencimento > 7) Tom.FIRME else Tom.NORMAL, Dados.ajustes.value))
+                WhatsApp.cobrar(ctx, c, WhatsApp.mensagem(c, if (hoje() - c.vencAtual > 7) Tom.FIRME else Tom.NORMAL, Dados.ajustes.value))
             }
         }
         i.getStringExtra(Avisos.EXTRA_PESSOA)?.let { id ->

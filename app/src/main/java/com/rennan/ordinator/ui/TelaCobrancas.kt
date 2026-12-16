@@ -37,8 +37,8 @@ fun TelaCobrancas(abrir: (String) -> Unit, cobrar: (String) -> Unit, nova: () ->
     val lista by Dados.cobrancas.collectAsState()
     val h = hoje()
     val abertas = lista.filter { !it.quitada }
-    val atrasados = abertas.filter { it.vencimento < h }.sortedBy { it.vencimento }
-    val emAberto = abertas.filter { it.vencimento >= h }.sortedBy { it.vencimento }
+    val atrasados = abertas.filter { it.vencAtual < h }.sortedBy { it.vencAtual }
+    val emAberto = abertas.filter { it.vencAtual >= h }.sortedBy { it.vencAtual }
     val quitados = lista.filter { it.quitada }.sortedByDescending { it.pagamentos.maxOfOrNull { p -> p.dia } ?: 0 }
 
     Box(Modifier.fillMaxSize()) {
@@ -78,17 +78,19 @@ fun TelaCobrancas(abrir: (String) -> Unit, cobrar: (String) -> Unit, nova: () ->
 
 @Composable
 private fun LinhaCobranca(c: Cobranca, h: Long, abrir: () -> Unit, cobrar: () -> Unit) {
-    val atraso = h - c.vencimento
+    val venc = c.vencAtual
+    val atraso = h - venc
     val (estado, etiqueta) = when {
         c.quitada -> Estado.PAGO to "quitado"
         atraso > 0 -> Estado.ATRASADO to dias(atraso)
         atraso == 0L -> Estado.PERTO to "hoje"
         atraso >= -5 -> Estado.PERTO to "em ${dias(-atraso)}"
-        else -> Estado.NORMAL to ddmm(c.vencimento)
+        else -> Estado.NORMAL to ddmm(venc)
     }
     val sub = buildString {
         if (c.descricao.isNotBlank()) append(c.descricao).append(" · ")
-        append(if (c.quitada) "quitado" else if (atraso > 0) "era p/ ${ddmm(c.vencimento)}" else "combinado p/ ${ddmm(c.vencimento)}")
+        if (!c.quitada && c.parcelado) append(c.rotuloParcela(h).replaceFirstChar { it.uppercase() }).append(" · ")
+        append(if (c.quitada) "quitado" else if (atraso > 0) "era p/ ${ddmm(venc)}" else "combinado p/ ${ddmm(venc)}")
     }
     Item(
         estado = estado,
@@ -114,7 +116,7 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
         return
     }
     val h = hoje()
-    val atraso = (h - c.vencimento).coerceAtLeast(0)
+    val atraso = (h - c.vencAtual).coerceAtLeast(0)
     var pagar by remember { mutableStateOf(false) }
     var apagar by remember { mutableStateOf(false) }
 
@@ -144,10 +146,60 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
                 }
             }
 
+            if (c.parcelado) {
+                val pagas = (0 until c.n).count { c.parcelaPaga(it) }
+                Secao("Parcelas", "$pagas de ${c.n} pagas")
+                Cartao {
+                    LinearProgressIndicator(
+                        progress = { pagas.toFloat() / c.n },
+                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(6.dp)),
+                        color = Anil,
+                        trackColor = Color(0xFFE2E8F0),
+                        drawStopIndicator = {},
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    (0 until c.n).forEach { i ->
+                        val v = c.vencDaParcela(i)
+                        val paga = c.parcelaPaga(i)
+                        // Quanto já foi abatido desta parcela (pagamento parcial)
+                        val antes = if (i == 0) 0L else c.acumulado(i - 1)
+                        val parcial = (c.pago - antes).coerceIn(0, c.valorDaParcela(i))
+                        val (est, txt) = when {
+                            paga -> Estado.PAGO to "paga"
+                            v < h -> Estado.ATRASADO to dias(h - v)
+                            v == h -> Estado.PERTO to "hoje"
+                            v - h <= 5 -> Estado.PERTO to "em ${dias(v - h)}"
+                            else -> Estado.NORMAL to "em aberto"
+                        }
+                        Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(est.fundo),
+                                contentAlignment = Alignment.Center,
+                            ) { Text("${i + 1}", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = est.texto) }
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(dinheiro(c.valorDaParcela(i)), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Texto)
+                                Text(
+                                    ddmmaaaa(v) + if (!paga && parcial > 0) " · já pagou ${dinheiro(parcial)}" else "",
+                                    fontSize = 11.sp, color = TextoSuave,
+                                )
+                            }
+                            Etiqueta(txt, est)
+                        }
+                    }
+                }
+            }
+
             Secao("Histórico")
             Cartao {
                 val linhas = buildList {
-                    add(c.criadaEm to "📝 Combinado ${dinheiro(c.valor)} para ${ddmm(c.vencimento)}")
+                    add(
+                        c.criadaEm to if (c.parcelado) {
+                            "📝 Combinado ${dinheiro(c.valor)} em ${c.n}x de ${dinheiro(c.valorDaParcela(0))}"
+                        } else {
+                            "📝 Combinado ${dinheiro(c.valor)} para ${ddmm(c.vencimento)}"
+                        },
+                    )
                     c.pagamentos.forEach { add(it.dia to "✅ Pagou ${dinheiro(it.valor)}") }
                     c.eventos.forEach { add(it.dia to "💬 ${it.texto}") }
                 }.sortedBy { it.first }
@@ -168,7 +220,10 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
                     }
                 }
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BotaoGrande("💬 Cobrar pelo WhatsApp", WhatsVerde, onClick = cobrar)
+                    BotaoGrande(
+                        if (c.parcelado) "💬 Cobrar ${c.rotuloParcela(h)} pelo WhatsApp" else "💬 Cobrar pelo WhatsApp",
+                        WhatsVerde, onClick = cobrar,
+                    )
                     BotaoGrande("Registrar pagamento", Anil, contorno = true) { pagar = true }
                 }
             }
@@ -176,7 +231,7 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
     }
 
     if (pagar) {
-        var valor by remember { mutableStateOf(valorCampo(c.falta)) }
+        var valor by remember { mutableStateOf(valorCampo(c.aCobrar(hoje()))) }
         AlertDialog(
             onDismissRequest = { pagar = false },
             title = { Text("Quanto ${c.primeiroNome} pagou?") },
@@ -224,8 +279,7 @@ fun TelaCobrar(id: String, voltar: () -> Unit) {
         return
     }
     val ajustes by Dados.ajustes.collectAsState()
-    val atrasado = hoje() > c.vencimento
-    var tom by remember { mutableStateOf(if (atrasado && hoje() - c.vencimento > 7) Tom.FIRME else Tom.NORMAL) }
+    var tom by remember { mutableStateOf(if (hoje() - c.vencAtual > 7) Tom.FIRME else Tom.NORMAL) }
     var comPix by remember { mutableStateOf(ajustes.chavePix.isNotBlank()) }
     var comValor by remember { mutableStateOf(true) }
     var comHistorico by remember { mutableStateOf(c.pago > 0) }
@@ -298,7 +352,10 @@ fun TelaNovaCobranca(id: String?, voltar: () -> Unit) {
     var nome by remember { mutableStateOf(original?.nome ?: "") }
     var telefone by remember { mutableStateOf(original?.telefone ?: "") }
     var descricao by remember { mutableStateOf(original?.descricao ?: "") }
-    var valor by remember { mutableStateOf(original?.let { valorCampo(it.valor) } ?: "") }
+    // Parcelado: o campo de valor é o de cada parcela; à vista: o total.
+    var vezes by remember { mutableIntStateOf(original?.n ?: 1) }
+    var vezesTexto by remember { mutableStateOf((original?.n ?: 1).let { if (it > 1) it.toString() else "4" }) }
+    var valor by remember { mutableStateOf(original?.let { valorCampo(it.valorDaParcela(0)) } ?: "") }
     var venc by remember { mutableLongStateOf(original?.vencimento ?: (hoje() + 7)) }
     var lembrar by remember { mutableIntStateOf(original?.lembrarCada ?: 3) }
     var escolherData by remember { mutableStateOf(false) }
@@ -333,9 +390,36 @@ fun TelaNovaCobranca(id: String?, voltar: () -> Unit) {
             Campo("Nome", nome, { nome = it }, dica = "Ex.: João")
             Campo("WhatsApp", telefone, { telefone = it }, teclado = KeyboardType.Phone, dica = "(96) 99999-9999")
             Campo("Do que é", descricao, { descricao = it }, dica = "Ex.: empréstimo, venda do celular")
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Campo("Valor", valor, { valor = it }, Modifier.weight(1f), KeyboardType.Decimal, dica = "0,00")
-                CampoBotao("Combinado para", ddmmaaaa(venc), Modifier.weight(1f)) { escolherData = true }
+            Column {
+                Text("Como vai pagar", fontSize = 12.sp, color = TextoSuave, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Opcoes(listOf(false, true), vezes > 1, { if (it) "Parcelado (todo mês)" else "De uma vez" }, Anil) { parc ->
+                    vezes = if (parc) (vezesTexto.toIntOrNull() ?: 4).coerceAtLeast(2) else 1
+                }
+            }
+            if (vezes > 1) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Campo(
+                        "Quantas vezes", vezesTexto,
+                        { t -> vezesTexto = t.filter { it.isDigit() }.take(2); vezesTexto.toIntOrNull()?.let { if (it >= 2) vezes = it } },
+                        Modifier.weight(1f), KeyboardType.Number, dica = "4",
+                    )
+                    Campo("Valor de cada parcela", valor, { valor = it }, Modifier.weight(1f), KeyboardType.Decimal, dica = "200,00")
+                }
+                CampoBotao("1ª parcela em (as outras no mesmo dia, todo mês)", ddmmaaaa(venc)) { escolherData = true }
+                val cada = lerDinheiro(valor) ?: 0
+                if (cada > 0) {
+                    val ultima = java.time.LocalDate.ofEpochDay(venc).plusMonths((vezes - 1).toLong()).toEpochDay()
+                    Text(
+                        "Total ${dinheiro(cada * vezes)} · $vezes parcelas de ${dinheiro(cada)}, de ${ddmmaaaa(venc)} a ${ddmmaaaa(ultima)}",
+                        fontSize = 12.sp, color = Anil, fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Campo("Valor", valor, { valor = it }, Modifier.weight(1f), KeyboardType.Decimal, dica = "0,00")
+                    CampoBotao("Combinado para", ddmmaaaa(venc), Modifier.weight(1f)) { escolherData = true }
+                }
             }
             Column {
                 Text("Me lembrar de cobrar se atrasar", fontSize = 12.sp, color = TextoSuave, fontWeight = FontWeight.SemiBold)
@@ -344,7 +428,8 @@ fun TelaNovaCobranca(id: String?, voltar: () -> Unit) {
             }
             Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFEEF2FF)).padding(12.dp)) {
                 Text(
-                    "🔔 No dia combinado chega um aviso com o botão \"Cobrar no WhatsApp\", que abre a conversa com a mensagem pronta.",
+                    if (vezes > 1) "🔔 No dia de cada parcela chega um aviso com o botão \"Cobrar no WhatsApp\", que abre a conversa com a mensagem pronta."
+                    else "🔔 No dia combinado chega um aviso com o botão \"Cobrar no WhatsApp\", que abre a conversa com a mensagem pronta.",
                     fontSize = 12.sp, color = Color(0xFF3730A3), lineHeight = 18.sp,
                 )
             }
@@ -360,7 +445,7 @@ fun TelaNovaCobranca(id: String?, voltar: () -> Unit) {
                         Dados.salvarCobranca(
                             base.copy(
                                 nome = nome.trim(), telefone = telefone.trim(), descricao = descricao.trim(),
-                                valor = v, vencimento = venc, lembrarCada = lembrar,
+                                valor = v * vezes, parcelas = vezes, vencimento = venc, lembrarCada = lembrar,
                             ),
                         )
                         voltar()

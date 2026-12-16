@@ -79,6 +79,7 @@ data class Cobranca(
     val vencimento: Long,
     val lembrarCada: Int = 3, // 0 = não lembrar depois de atrasado
     val criadaEm: Long,
+    val parcelas: Int = 1,    // 4 = paga em 4x; [vencimento] é a 1ª e as outras vêm todo mês no mesmo dia
     val pagamentos: List<Pagamento> = emptyList(),
     val eventos: List<Evento> = emptyList(),
 ) {
@@ -87,13 +88,52 @@ data class Cobranca(
     val quitada get() = pago >= valor
     val primeiroNome get() = nome.trim().substringBefore(' ')
 
+    // ---------- Parcelas (1 = à vista) ----------
+    val n get() = parcelas.coerceAtLeast(1)
+    val parcelado get() = n > 1
+
+    /** Valor de cada parcela; a última absorve os centavos que sobram da divisão. */
+    fun valorDaParcela(i: Int): Long {
+        val base = valor / n
+        return if (i == n - 1) valor - base * (n - 1) else base
+    }
+
+    fun vencDaParcela(i: Int): Long = LocalDate.ofEpochDay(vencimento).plusMonths(i.toLong()).toEpochDay()
+
+    /** Soma das parcelas 0..i. */
+    fun acumulado(i: Int): Long = (0..i).sumOf { valorDaParcela(it) }
+
+    /** Os pagamentos vão quitando as parcelas em ordem. */
+    fun parcelaPaga(i: Int) = pago >= acumulado(i)
+
+    /** Primeira parcela ainda não quitada (null = tudo pago). */
+    val proxima: Int? get() = (0 until n).firstOrNull { !parcelaPaga(it) }
+
+    /** Vencimento que vale agora: o da próxima parcela em aberto. */
+    val vencAtual: Long get() = vencDaParcela(proxima ?: (n - 1))
+
+    /** Quanto já deveria ter sido pago até [dia] e ainda não foi. */
+    fun devido(dia: Long): Long =
+        ((0 until n).filter { vencDaParcela(it) <= dia }.sumOf { valorDaParcela(it) } - pago).coerceAtLeast(0)
+
+    /** Valor para cobrar agora: o que está atrasado ou, se nada atrasou, o que falta da próxima parcela. */
+    fun aCobrar(dia: Long): Long = devido(dia).takeIf { it > 0 } ?: proxima?.let { acumulado(it) - pago } ?: 0
+
+    /** "parcela 2/4" (ou "parcelas 2 e 3/4" quando mais de uma atrasou). */
+    fun rotuloParcela(dia: Long): String {
+        val p = proxima ?: return ""
+        if (!parcelado) return ""
+        val atrasadas = (p until n).filter { vencDaParcela(it) <= dia }
+        return if (atrasadas.size > 1) "parcelas ${atrasadas.joinToString(", ") { "${it + 1}" }}/$n" else "parcela ${p + 1}/$n"
+    }
+
     fun json(): JSONObject {
         val pg = JSONArray().apply { pagamentos.forEach { put(JSONObject().put("valor", it.valor).put("dia", it.dia)) } }
         val ev = JSONArray().apply { eventos.forEach { put(JSONObject().put("dia", it.dia).put("texto", it.texto)) } }
         return JSONObject()
             .put("id", id).put("nome", nome).put("telefone", telefone).put("descricao", descricao)
             .put("valor", valor).put("vencimento", vencimento).put("lembrarCada", lembrarCada)
-            .put("criadaEm", criadaEm).put("pagamentos", pg).put("eventos", ev)
+            .put("criadaEm", criadaEm).put("parcelas", parcelas).put("pagamentos", pg).put("eventos", ev)
     }
 
     companion object {
@@ -109,6 +149,7 @@ data class Cobranca(
                 vencimento = o.optLong("vencimento"),
                 lembrarCada = o.optInt("lembrarCada", 3),
                 criadaEm = o.optLong("criadaEm"),
+                parcelas = o.optInt("parcelas", 1),
                 pagamentos = (0 until pg.length()).map { pg.getJSONObject(it).let { p -> Pagamento(p.optLong("valor"), p.optLong("dia")) } },
                 eventos = (0 until ev.length()).map { ev.getJSONObject(it).let { e -> Evento(e.optLong("dia"), e.optString("texto")) } },
             )
