@@ -4,7 +4,12 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.os.SystemClock
+import android.view.WindowManager
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -26,23 +31,103 @@ sealed interface Tela {
     data class Cobrar(val id: String) : Tela
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val pedido = mutableStateOf<Intent?>(null)
+
+    /** App travado esperando digital. */
+    private val bloqueado = mutableStateOf(false)
+    private var saiuEm = 0L
+    private var autenticando = false
+    private var aoTerminar: (Boolean) -> Unit = {}
+    private lateinit var prompt: BiometricPrompt
+
+    companion object {
+        /** Fora do app por mais que isso, pede a digital de novo (sair para o WhatsApp ou a câmera não trava). */
+        private const val TEMPO_BLOQUEIO = 60_000L
+        private const val TIPOS = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+    }
+
+    fun biometriaDisponivel() = BiometricManager.from(this).canAuthenticate(TIPOS) == BiometricManager.BIOMETRIC_SUCCESS
+
+    /** Abre a digital / rosto / PIN do celular. */
+    fun autenticar(titulo: String, fim: (Boolean) -> Unit) {
+        if (autenticando) return
+        autenticando = true
+        aoTerminar = fim
+        prompt.authenticate(
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle(titulo)
+                .setSubtitle("Use a digital, o rosto ou o PIN do celular")
+                .setAllowedAuthenticators(TIPOS)
+                .build(),
+        )
+    }
+
+    fun desbloquear() = autenticar("Desbloquear o Ordinator") { ok -> if (ok) bloqueado.value = false }
+
+    /** Com o bloqueio ligado, o conteúdo some da tela de apps recentes. */
+    fun aplicarPrivacidade(ligado: Boolean) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            setRecentsScreenshotEnabled(!ligado)
+        } else if (ligado) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Dados.iniciar(this)
+        prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    autenticando = false
+                    aoTerminar(true)
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    autenticando = false
+                    aoTerminar(false)
+                }
+            },
+        )
+        val trava = Dados.ajustes.value.bloqueio
+        bloqueado.value = trava
+        aplicarPrivacidade(trava)
         Avisos.criarCanais(this)
         Avisos.agendar(this)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         pedido.value = intent
-        setContent { Tema { App(pedido) } }
+        setContent {
+            Tema {
+                Box(Modifier.fillMaxSize()) {
+                    App(pedido)
+                    if (bloqueado.value) TelaBloqueio(onDesbloquear = { desbloquear() })
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         pedido.value = intent
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (Dados.ajustes.value.bloqueio && saiuEm > 0 && SystemClock.elapsedRealtime() - saiuEm > TEMPO_BLOQUEIO) {
+            bloqueado.value = true
+        }
+        if (bloqueado.value) window.decorView.post { desbloquear() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        saiuEm = SystemClock.elapsedRealtime()
     }
 
     override fun onResume() {

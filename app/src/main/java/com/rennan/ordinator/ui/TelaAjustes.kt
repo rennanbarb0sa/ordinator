@@ -39,6 +39,37 @@ fun TelaAjustes(aoAchar: (VersaoNova) -> Unit) {
             Campo("Sua chave Pix", pix, { pix = it; Dados.salvarAjustes(a.copy(chavePix = it)) }, dica = "Vai junto nas mensagens de cobrança")
         }
 
+        Secao("Segurança")
+        Cartao {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Bloqueio com digital", fontSize = 15.sp, color = Texto)
+                    Text(
+                        "Pede digital, rosto ou o PIN do celular para abrir. Some da tela de apps recentes.",
+                        fontSize = 12.sp, color = TextoSuave,
+                    )
+                }
+                Switch(
+                    checked = a.bloqueio,
+                    onCheckedChange = { ligar ->
+                        val act = ctx as? MainActivity ?: return@Switch
+                        if (ligar && !act.biometriaDisponivel()) {
+                            Toast.makeText(ctx, "Cadastre uma digital ou um PIN nas configurações do celular primeiro", Toast.LENGTH_LONG).show()
+                            return@Switch
+                        }
+                        // Confirma a digital antes de ligar ou desligar.
+                        act.autenticar(if (ligar) "Ligar o bloqueio" else "Desligar o bloqueio") { ok ->
+                            if (ok) {
+                                Dados.salvarAjustes(Dados.ajustes.value.copy(bloqueio = ligar))
+                                act.aplicarPrivacidade(ligar)
+                            }
+                        }
+                    },
+                    colors = SwitchDefaults.colors(checkedTrackColor = Verde),
+                )
+            }
+        }
+
         Secao("Avisos das contas")
         Cartao {
             Text("Hora do aviso", fontSize = 12.sp, color = TextoSuave, fontWeight = FontWeight.SemiBold)
