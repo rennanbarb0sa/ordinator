@@ -219,6 +219,53 @@ fun FolhaConta(c: Conta, fechar: () -> Unit, editar: () -> Unit) {
                 }
             }
 
+            if (c.paga) {
+                Cartao {
+                    if (c.comprovante.isBlank()) {
+                        Text("Anexar o comprovante? (opcional)", fontSize = 12.sp, color = TextoSuave, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(8.dp))
+                        BotoesComprovante { nome ->
+                            Dados.anexarComprovante(c.id, nome)
+                            Toast.makeText(ctx, "Comprovante guardado 📎", Toast.LENGTH_SHORT).show()
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Dica: no app do banco, em \"Compartilhar comprovante\", escolha Ordinator.",
+                            fontSize = 11.sp, color = TextoSuave,
+                        )
+                    } else {
+                        Text("Comprovante", fontSize = 12.sp, color = TextoSuave, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(8.dp))
+                        CartaoComprovante(
+                            c.comprovante, "Comprovante de pagamento",
+                            "Pago em ${ddmm(c.pagaEm)} · ${dinheiro(c.valor)}",
+                            "Comprovante: ${c.nome} — ${dinheiro(c.valor)}, pago em ${ddmmaaaa(c.pagaEm)}",
+                            remover = {
+                                Comprovantes.apagar(ctx, c.comprovante)
+                                Dados.salvarConta(c.copy(comprovante = ""))
+                            },
+                        )
+                    }
+                }
+            }
+            val anteriores = if (c.tipo != Tipo.UNICA) Dados.pagasDaSerie(c).take(6) else emptyList()
+            if (anteriores.isNotEmpty()) {
+                Cartao {
+                    Text("Pagamentos anteriores", fontSize = 12.sp, color = TextoSuave, fontWeight = FontWeight.SemiBold)
+                    anteriores.forEach { a ->
+                        val mes = LocalDate.ofEpochDay(a.vencimento).format(DateTimeFormatter.ofPattern("MMMM", BR)).replaceFirstChar { it.titlecase(BR) }
+                        Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("$mes · ${dinheiro(a.valor)}", fontSize = 13.sp, color = Color(0xFF334155), modifier = Modifier.weight(1f))
+                            if (a.comprovante.isNotBlank()) {
+                                TextButton(onClick = { Comprovantes.ver(ctx, a.comprovante) }) { Text("📎 ver", color = Anil, fontWeight = FontWeight.Bold) }
+                            } else {
+                                Text("sem comprovante", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                            }
+                        }
+                    }
+                }
+            }
+
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!c.paga) {
                     BotaoGrande(if (lendo) "Lendo a fatura…" else "📄 Ler fatura (PDF ou foto)", Verde, contorno = true) {
@@ -226,12 +273,15 @@ fun FolhaConta(c: Conta, fechar: () -> Unit, editar: () -> Unit) {
                     }
                 }
                 if (c.paga) {
-                    BotaoGrande("Desfazer pagamento", Verde, contorno = true) { Dados.marcarPaga(c.id, false); fechar() }
+                    BotaoGrande("Desfazer pagamento", Verde, contorno = true) {
+                        Comprovantes.apagar(ctx, c.comprovante)
+                        Dados.salvarConta(c.copy(paga = false, pagaEm = 0, comprovante = ""))
+                        fechar()
+                    }
                 } else {
                     BotaoGrande("✅ Já paguei", Verde) {
                         Dados.marcarPaga(c.id, true)
-                        Toast.makeText(ctx, "Marcada como paga", Toast.LENGTH_SHORT).show()
-                        fechar()
+                        Toast.makeText(ctx, "Marcada como paga ✅", Toast.LENGTH_SHORT).show()
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

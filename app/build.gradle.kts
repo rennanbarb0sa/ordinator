@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         // O número da compilação do GitHub vira o versionCode: cada versão nova é sempre maior.
         versionCode = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
-        versionName = "0.4.0"
+        versionName = "0.5.0"
     }
 
     // Assinatura fixa: sem ela o Android recusa instalar uma versão por cima da outra.
@@ -80,4 +80,6 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // Leitura de código em foto e PDF (roda no aparelho, sem internet)
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    // Lê o texto do comprovante (para achar o valor pago); usa o modelo do Google Play Services
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
 }

@@ -131,6 +131,7 @@ object Dados {
                     estimado = ultima.tipo == Tipo.VARIAVEL,
                     adiadoAte = 0,
                     oculta = false,
+                    comprovante = "",
                     // Boleto muda todo mês; Pix fixo (chave do recebedor) pode continuar o mesmo.
                     codigo = if (ultima.tipo == Tipo.FIXA && ultima.forma == Forma.PIX) ultima.codigo else "",
                 )
@@ -210,10 +211,21 @@ object Dados {
     }
 
     @Synchronized
-    fun registrarPagamento(id: String, valor: Long) {
+    fun registrarPagamento(id: String, valor: Long, comprovante: String = "") {
         val c = cobranca(id) ?: return
-        salvarCobranca(c.copy(pagamentos = c.pagamentos + Pagamento(valor, hoje())))
+        salvarCobranca(c.copy(pagamentos = c.pagamentos + Pagamento(valor, hoje(), comprovante)))
     }
+
+    /** Marca a conta como paga (se ainda não estava) e guarda o comprovante nela. */
+    @Synchronized
+    fun anexarComprovante(id: String, arquivo: String) {
+        val c = conta(id) ?: return
+        salvarConta(c.copy(comprovante = arquivo, paga = true, pagaEm = if (c.paga) c.pagaEm else hoje(), adiadoAte = 0))
+    }
+
+    /** Pagamentos anteriores da mesma série (para ver os comprovantes de outros meses). */
+    fun pagasDaSerie(c: Conta): List<Conta> =
+        visiveis(_contas.value).filter { it.serie == c.serie && it.paga && it.id != c.id }.sortedByDescending { it.vencimento }
 
     @Synchronized
     fun registrarEvento(id: String, texto: String) {

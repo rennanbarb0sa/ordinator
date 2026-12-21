@@ -32,6 +32,7 @@ data class Conta(
     val pagaEm: Long = 0,
     val estimado: Boolean = false, // valor copiado do mês anterior, falta atualizar
     val adiadoAte: Long = 0,
+    val comprovante: String = "", // arquivo em files/comprovantes (vazio = sem comprovante)
     val oculta: Boolean = false, // apagada "só esta" de uma conta que se repete (fica só para a série continuar)
 ) {
     val ultimaParcela get() = tipo == Tipo.PARCELADA && totalParcelas > 0 && parcela >= totalParcelas
@@ -41,7 +42,7 @@ data class Conta(
         .put("valor", valor).put("vencimento", vencimento).put("dia", dia).put("tipo", tipo.name)
         .put("parcela", parcela).put("totalParcelas", totalParcelas).put("forma", forma.name)
         .put("codigo", codigo).put("paga", paga).put("pagaEm", pagaEm)
-        .put("estimado", estimado).put("adiadoAte", adiadoAte).put("oculta", oculta)
+        .put("estimado", estimado).put("adiadoAte", adiadoAte).put("oculta", oculta).put("comprovante", comprovante)
 
     companion object {
         fun de(o: JSONObject) = Conta(
@@ -62,11 +63,12 @@ data class Conta(
             estimado = o.optBoolean("estimado"),
             adiadoAte = o.optLong("adiadoAte"),
             oculta = o.optBoolean("oculta"),
+            comprovante = o.optString("comprovante"),
         )
     }
 }
 
-data class Pagamento(val valor: Long, val dia: Long)
+data class Pagamento(val valor: Long, val dia: Long, val comprovante: String = "")
 data class Evento(val dia: Long, val texto: String)
 
 /** Alguém que te deve. */
@@ -128,7 +130,7 @@ data class Cobranca(
     }
 
     fun json(): JSONObject {
-        val pg = JSONArray().apply { pagamentos.forEach { put(JSONObject().put("valor", it.valor).put("dia", it.dia)) } }
+        val pg = JSONArray().apply { pagamentos.forEach { put(JSONObject().put("valor", it.valor).put("dia", it.dia).put("comprovante", it.comprovante)) } }
         val ev = JSONArray().apply { eventos.forEach { put(JSONObject().put("dia", it.dia).put("texto", it.texto)) } }
         return JSONObject()
             .put("id", id).put("nome", nome).put("telefone", telefone).put("descricao", descricao)
@@ -150,7 +152,7 @@ data class Cobranca(
                 lembrarCada = o.optInt("lembrarCada", 3),
                 criadaEm = o.optLong("criadaEm"),
                 parcelas = o.optInt("parcelas", 1),
-                pagamentos = (0 until pg.length()).map { pg.getJSONObject(it).let { p -> Pagamento(p.optLong("valor"), p.optLong("dia")) } },
+                pagamentos = (0 until pg.length()).map { pg.getJSONObject(it).let { p -> Pagamento(p.optLong("valor"), p.optLong("dia"), p.optString("comprovante")) } },
                 eventos = (0 until ev.length()).map { ev.getJSONObject(it).let { e -> Evento(e.optLong("dia"), e.optString("texto")) } },
             )
         }

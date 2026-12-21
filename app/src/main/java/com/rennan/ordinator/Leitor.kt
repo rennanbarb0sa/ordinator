@@ -12,6 +12,8 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -47,6 +49,27 @@ object Leitor {
 
     private suspend fun ler(imagem: InputImage): String? =
         cliente.process(imagem).await().map { it.rawValue }.firstOrNull { util(it) }
+
+    private val textos by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+
+    /** Texto escrito na imagem ou na 1ª página do PDF (para achar o valor do comprovante). */
+    suspend fun texto(ctx: Context, uri: Uri, pdf: Boolean): String = runCatching {
+        if (pdf) {
+            withContext(Dispatchers.IO) {
+                ctx.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
+                    PdfRenderer(fd).use { r ->
+                        r.openPage(0).use { p ->
+                            val larg = 1600
+                            Bitmap.createBitmap(larg, (larg.toFloat() * p.height / p.width).toInt().coerceAtMost(3200), Bitmap.Config.ARGB_8888)
+                                .also { it.eraseColor(Color.WHITE); p.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT) }
+                        }
+                    }
+                }
+            }?.let { textos.process(InputImage.fromBitmap(it, 0)).await().text } ?: ""
+        } else {
+            textos.process(InputImage.fromFilePath(ctx, uri)).await().text
+        }
+    }.onFailure { Log.e("Ordinator", "Falha ao ler texto", it) }.getOrDefault("")
 
     suspend fun foto(ctx: Context, uri: Uri): String? = runCatching {
         ler(InputImage.fromFilePath(ctx, uri))

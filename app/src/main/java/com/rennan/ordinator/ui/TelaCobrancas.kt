@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -194,18 +195,24 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
             Cartao {
                 val linhas = buildList {
                     add(
-                        c.criadaEm to if (c.parcelado) {
+                        Triple(c.criadaEm, if (c.parcelado) {
                             "📝 Combinado ${dinheiro(c.valor)} em ${c.n}x de ${dinheiro(c.valorDaParcela(0))}"
                         } else {
                             "📝 Combinado ${dinheiro(c.valor)} para ${ddmm(c.vencimento)}"
-                        },
+                        }, ""),
                     )
-                    c.pagamentos.forEach { add(it.dia to "✅ Pagou ${dinheiro(it.valor)}") }
-                    c.eventos.forEach { add(it.dia to "💬 ${it.texto}") }
+                    c.pagamentos.forEach { add(Triple(it.dia, "✅ Pagou ${dinheiro(it.valor)}", it.comprovante)) }
+                    c.eventos.forEach { add(Triple(it.dia, "💬 ${it.texto}", "")) }
                 }.sortedBy { it.first }
-                linhas.forEachIndexed { i, (dia, texto) ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                linhas.forEachIndexed { i, (dia, texto, comp) ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(texto, fontSize = 13.sp, color = Color(0xFF334155), modifier = Modifier.weight(1f))
+                        if (comp.isNotBlank()) {
+                            Text(
+                                "📎 ver", fontSize = 13.sp, color = Anil, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(end = 10.dp).clickable { Comprovantes.ver(ctx, comp) },
+                            )
+                        }
                         Text(ddmm(dia), fontSize = 13.sp, color = TextoSuave)
                     }
                     if (i < linhas.lastIndex) HorizontalDivider(color = Color(0xFFF1F5F9))
@@ -232,21 +239,34 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
 
     if (pagar) {
         var valor by remember { mutableStateOf(valorCampo(c.aCobrar(hoje()))) }
+        var comp by remember { mutableStateOf("") }
         AlertDialog(
-            onDismissRequest = { pagar = false },
+            onDismissRequest = { if (comp.isNotBlank()) Comprovantes.apagar(ctx, comp); pagar = false },
             title = { Text("Quanto ${c.primeiroNome} pagou?") },
-            text = { Campo("Valor", valor, { valor = it }, teclado = KeyboardType.Decimal) },
+            text = {
+                Column {
+                    Campo("Valor", valor, { valor = it }, teclado = KeyboardType.Decimal)
+                    Spacer(Modifier.height(12.dp))
+                    if (comp.isBlank()) {
+                        Text("Comprovante (opcional)", fontSize = 12.sp, color = TextoSuave, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(6.dp))
+                        BotoesComprovante { comp = it }
+                    } else {
+                        Text("📎 Comprovante anexado", color = Color(0xFF15803D), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
                     val v = lerDinheiro(valor)
                     if (v != null && v > 0) {
-                        Dados.registrarPagamento(c.id, v)
+                        Dados.registrarPagamento(c.id, v, comp)
                         Toast.makeText(ctx, if (v >= c.falta) "Quitado! ✅" else "Pagamento anotado", Toast.LENGTH_SHORT).show()
                         pagar = false
                     }
                 }) { Text("Salvar") }
             },
-            dismissButton = { TextButton(onClick = { pagar = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { if (comp.isNotBlank()) Comprovantes.apagar(ctx, comp); pagar = false }) { Text("Cancelar") } },
         )
     }
     if (apagar) {

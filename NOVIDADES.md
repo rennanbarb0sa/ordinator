@@ -1,6 +1,8 @@
-Ordinator 0.4.0
+Ordinator 0.5.0
 
-- "Chegou sua conta nova": em Ajustes > Contas que chegam, ligue o aviso e libere o acesso às notificações. Quando chegar o e-mail ou WhatsApp da Equatorial (ou de outra empresa que você marcar), o Ordinator te avisa
-- Compartilhar → Ordinator: no PDF ou na foto da fatura, toque em Compartilhar e escolha o Ordinator. Ele lê o código de barras e atualiza a conta com o valor exato, o vencimento e o código para pagar
-- Na conta (toque nela) agora tem "Ler fatura (PDF ou foto)" para atualizar sem sair do app
-- Dá para escolher qual conta cada empresa atualiza e adicionar outras empresas (água, internet...)
+- Comprovante de pagamento: depois de tocar em "Já paguei", anexe o comprovante (print, PDF ou câmera)
+- A conta paga mostra o comprovante com os botões Ver e Enviar (WhatsApp, e-mail, Drive...)
+- Contas que se repetem mostram os pagamentos anteriores, com o comprovante de cada mês
+- Direto do app do banco: em "Compartilhar comprovante", escolha Ordinator. Ele lê o valor, sugere a conta certa e já marca como paga com o comprovante
+- Cobranças: ao registrar o pagamento de alguém, dá para anexar o print do Pix; também funciona compartilhando o comprovante e escolhendo "Recebi de alguém"
+- Os comprovantes ficam guardados só no celular, dentro do app
