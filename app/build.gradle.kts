@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         // O número da compilação do GitHub vira o versionCode: cada versão nova é sempre maior.
         versionCode = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
-        versionName = "0.3.0"
+        versionName = "0.4.0"
     }
 
     // Assinatura fixa: sem ela o Android recusa instalar uma versão por cima da outra.

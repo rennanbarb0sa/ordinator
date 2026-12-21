@@ -13,6 +13,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rennan.ordinator.*
+import android.content.Intent
+import androidx.compose.ui.graphics.Color
+import android.provider.Settings
+import androidx.compose.foundation.clickable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -69,6 +74,8 @@ fun TelaAjustes(aoAchar: (VersaoNova) -> Unit) {
                 )
             }
         }
+
+        ContasQueChegam(a)
 
         Secao("Avisos das contas")
         Cartao {
@@ -138,5 +145,152 @@ fun TelaAjustes(aoAchar: (VersaoNova) -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+/** Ajustes > Contas que chegam: avisar quando o e-mail/WhatsApp da Equatorial (e outras) chegar. */
+@Composable
+private fun ContasQueChegam(a: Ajustes) {
+    val ctx = LocalContext.current
+    var liberado by remember { mutableStateOf(Ouvinte.liberado(ctx)) }
+    // Volta da tela do Android já mostrando se a permissão foi dada.
+    LaunchedEffect(Unit) {
+        while (true) {
+            liberado = Ouvinte.liberado(ctx)
+            delay(1500)
+        }
+    }
+    var editando by remember { mutableStateOf<Fonte?>(null) }
+    var nova by remember { mutableStateOf(false) }
+    val abrirPermissao = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+
+    Secao("Contas que chegam")
+    Cartao {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Avisar quando chegar conta nova", fontSize = 15.sp, color = Texto)
+                Text(
+                    "Lê só os avisos de e-mail e WhatsApp das empresas abaixo. O resto é ignorado e nada fica guardado.",
+                    fontSize = 12.sp, color = TextoSuave,
+                )
+            }
+            Switch(
+                checked = a.avisoContas,
+                onCheckedChange = { ligar ->
+                    Dados.salvarAjustes(a.copy(avisoContas = ligar))
+                    if (ligar && !liberado) abrirPermissao()
+                },
+                colors = SwitchDefaults.colors(checkedTrackColor = Verde),
+            )
+        }
+        if (a.avisoContas) {
+            Spacer(Modifier.height(8.dp))
+            if (liberado) {
+                Text("✓ Acesso às notificações liberado", fontSize = 12.sp, color = Color(0xFF15803D), fontWeight = FontWeight.Bold)
+            } else {
+                Text(
+                    "⚠ Falta liberar o acesso às notificações. Toque aqui e ative o Ordinator.",
+                    fontSize = 12.sp, color = Color(0xFFB45309), fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { abrirPermissao() },
+                )
+            }
+        }
+    }
+    if (a.avisoContas) {
+        Cartao {
+            Text("Empresas que eu acompanho", fontSize = 12.sp, color = TextoSuave, fontWeight = FontWeight.SemiBold)
+            a.fontes.forEach { f ->
+                val conta = Dados.serieDaFonte(f)?.let { s -> Dados.series().firstOrNull { it.serie == s } }
+                Row(
+                    Modifier.fillMaxWidth().clickable { editando = f }.padding(vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icone(f.icone)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(f.nome, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Texto)
+                        Text(
+                            if (conta != null) "→ atualiza \"${conta.nome}\"" else "→ escolher qual conta",
+                            fontSize = 12.sp, color = TextoSuave,
+                        )
+                    }
+                    Checkbox(
+                        checked = f.ativa,
+                        onCheckedChange = { at -> Dados.salvarAjustes(a.copy(fontes = a.fontes.map { if (it.id == f.id) it.copy(ativa = at) else it })) },
+                    )
+                }
+            }
+            TextButton(onClick = { nova = true }, modifier = Modifier.fillMaxWidth()) { Text("＋ Adicionar empresa", fontWeight = FontWeight.Bold) }
+        }
+        Text(
+            "Quando o aviso chegar: abra o PDF da fatura no e-mail e toque em Compartilhar → Ordinator para pegar o valor certo.",
+            fontSize = 11.sp, color = TextoSuave, lineHeight = 16.sp, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp),
+        )
+    }
+
+    editando?.let { f ->
+        val series = Dados.series()
+        AlertDialog(
+            onDismissRequest = { editando = null },
+            title = { Text("${f.icone} ${f.nome}") },
+            text = {
+                Column {
+                    Text("Qual conta ela atualiza?", fontSize = 13.sp, color = TextoSuave)
+                    Spacer(Modifier.height(6.dp))
+                    if (series.isEmpty()) {
+                        Text("Cadastre antes a conta (ex.: Conta de luz, repetindo \"Valor muda\").", fontSize = 13.sp)
+                    }
+                    series.forEach { c ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                Dados.salvarAjustes(a.copy(fontes = a.fontes.map { if (it.id == f.id) it.copy(serie = c.serie) else it }))
+                                editando = null
+                            }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = Dados.serieDaFonte(f) == c.serie, onClick = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("${c.icone} ${c.nome}")
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("Palavras procuradas: ${f.palavras.joinToString(", ")}", fontSize = 11.sp, color = TextoSuave)
+                }
+            },
+            confirmButton = { TextButton(onClick = { editando = null }) { Text("Fechar") } },
+            dismissButton = {
+                TextButton(onClick = {
+                    Dados.salvarAjustes(a.copy(fontes = a.fontes.filterNot { it.id == f.id }))
+                    editando = null
+                }) { Text("Remover empresa", color = Vermelho) }
+            },
+        )
+    }
+
+    if (nova) {
+        var nome by remember { mutableStateOf("") }
+        var palavra by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { nova = false },
+            title = { Text("Adicionar empresa") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Campo("Nome", nome, { nome = it }, dica = "Ex.: Claro internet")
+                    Campo("Palavra que aparece no aviso", palavra, { palavra = it }, dica = "Ex.: claro")
+                    Text("É a palavra que vem no e-mail ou na mensagem da empresa (de preferência o nome dela).", fontSize = 11.sp, color = TextoSuave)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (nome.isNotBlank() && palavra.isNotBlank()) {
+                        val f = Fonte(novoId(), nome.trim(), "📄", listOf(palavra.trim().lowercase(BR)))
+                        Dados.salvarAjustes(a.copy(fontes = a.fontes + f))
+                        nova = false
+                    }
+                }) { Text("Adicionar") }
+            },
+            dismissButton = { TextButton(onClick = { nova = false }) { Text("Cancelar") } },
+        )
     }
 }

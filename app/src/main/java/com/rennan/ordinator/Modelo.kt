@@ -157,6 +157,35 @@ data class Cobranca(
     }
 }
 
+/** Empresa que manda conta por e-mail/WhatsApp; quando a notificação dela chega, o app avisa. */
+data class Fonte(
+    val id: String,
+    val nome: String,
+    val icone: String,
+    val palavras: List<String>, // procuradas (sem maiúsculas) no título/texto da notificação
+    val serie: String = "",     // conta que ela atualiza ("" = o app adivinha pelo nome)
+    val ativa: Boolean = true,
+) {
+    fun json() = JSONObject().put("id", id).put("nome", nome).put("icone", icone)
+        .put("palavras", JSONArray(palavras)).put("serie", serie).put("ativa", ativa)
+
+    companion object {
+        fun de(o: JSONObject): Fonte {
+            val p = o.optJSONArray("palavras") ?: JSONArray()
+            return Fonte(
+                id = o.getString("id"), nome = o.optString("nome"), icone = o.optString("icone", "📄"),
+                palavras = (0 until p.length()).map { p.getString(it) },
+                serie = o.optString("serie"), ativa = o.optBoolean("ativa", true),
+            )
+        }
+
+        val PADRAO = listOf(
+            Fonte("equatorial", "Equatorial Energia", "⚡", listOf("equatorial")),
+            Fonte("caesa", "Caesa (água)", "💧", listOf("caesa")),
+        )
+    }
+}
+
 data class Ajustes(
     val nome: String = "",
     val chavePix: String = "",
@@ -165,9 +194,12 @@ data class Ajustes(
     val avisarNoDia: Boolean = false,
     val atualizarSozinho: Boolean = true,
     val bloqueio: Boolean = false,
+    val avisoContas: Boolean = false,
+    val fontes: List<Fonte> = Fonte.PADRAO,
 ) {
     fun json() = JSONObject().put("nome", nome).put("chavePix", chavePix).put("horaAviso", horaAviso)
         .put("diasAntes", diasAntes).put("avisarNoDia", avisarNoDia).put("atualizarSozinho", atualizarSozinho).put("bloqueio", bloqueio)
+        .put("avisoContas", avisoContas).put("fontes", JSONArray().apply { fontes.forEach { put(it.json()) } })
 
     companion object {
         fun de(o: JSONObject?) = if (o == null) Ajustes() else Ajustes(
@@ -178,6 +210,8 @@ data class Ajustes(
             avisarNoDia = o.optBoolean("avisarNoDia", false),
             atualizarSozinho = o.optBoolean("atualizarSozinho", true),
             bloqueio = o.optBoolean("bloqueio", false),
+            avisoContas = o.optBoolean("avisoContas", false),
+            fontes = o.optJSONArray("fontes")?.let { a -> (0 until a.length()).map { Fonte.de(a.getJSONObject(it)) } } ?: Fonte.PADRAO,
         )
     }
 }

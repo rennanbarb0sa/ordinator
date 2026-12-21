@@ -3,6 +3,8 @@ package com.rennan.ordinator.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rennan.ordinator.*
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -138,6 +141,23 @@ fun FolhaConta(c: Conta, fechar: () -> Unit, editar: () -> Unit) {
     val ctx = LocalContext.current
     var novoValor by remember(c.id) { mutableStateOf(valorCampo(c.valor)) }
     var apagar by remember { mutableStateOf(false) }
+    val escopo = rememberCoroutineScope()
+    var lendo by remember { mutableStateOf(false) }
+    val faturaLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            lendo = true
+            escopo.launch {
+                val lido = lerArquivo(ctx, uri)
+                lendo = false
+                val nova = lido?.let { Dados.aplicarFatura(c.id, it) }
+                Toast.makeText(
+                    ctx,
+                    if (nova != null) "✓ ${dinheiro(nova.valor)} · vence ${ddmm(nova.vencimento)}" else "Não achei o código de barras nesse arquivo",
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
 
     ModalBottomSheet(onDismissRequest = fechar, containerColor = Fundo) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(bottom = 28.dp)) {
@@ -200,6 +220,11 @@ fun FolhaConta(c: Conta, fechar: () -> Unit, editar: () -> Unit) {
             }
 
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!c.paga) {
+                    BotaoGrande(if (lendo) "Lendo a fatura…" else "📄 Ler fatura (PDF ou foto)", Verde, contorno = true) {
+                        if (!lendo) faturaLauncher.launch(arrayOf("application/pdf", "image/*"))
+                    }
+                }
                 if (c.paga) {
                     BotaoGrande("Desfazer pagamento", Verde, contorno = true) { Dados.marcarPaga(c.id, false); fechar() }
                 } else {

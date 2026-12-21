@@ -31,7 +31,7 @@ private val ICONES = listOf("💡", "💧", "📶", "💳", "🚗", "🏠", "�
 private enum class Entrada(val rotulo: String) { DIGITAR("✍️ Digitar"), BOLETO("📷 Boleto"), PIX("⚡ Pix") }
 
 @Composable
-fun TelaNovaConta(id: String?, voltar: () -> Unit) {
+fun TelaNovaConta(id: String?, voltar: () -> Unit, codigoInicial: String? = null) {
     val ctx = LocalContext.current
     val escopo = rememberCoroutineScope()
     val area = LocalClipboardManager.current
@@ -81,6 +81,9 @@ fun TelaNovaConta(id: String?, voltar: () -> Unit) {
         }
         if (!silencioso) status = "Esse código não parece boleto nem Pix."
     }
+
+    // Veio de uma fatura compartilhada: já preenche com o código lido.
+    LaunchedEffect(codigoInicial) { if (codigoInicial != null) aplicar(codigoInicial) }
 
     val fotoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) { lendo = true; escopo.launch { aplicar(Leitor.foto(ctx, uri)) } }

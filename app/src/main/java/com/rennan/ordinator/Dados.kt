@@ -145,6 +145,51 @@ object Dados {
         }
     }
 
+    // ---------- Faturas que chegam ----------
+
+    /** Série marcada pelo aviso "Chegou sua conta nova": o próximo PDF compartilhado vai para ela. */
+    @Volatile var serieAlvo: String? = null
+
+    /** Contas que se repetem (uma por série), para escolher qual conta uma empresa atualiza. */
+    fun series(): List<Conta> = visiveis(_contas.value).filter { it.tipo != Tipo.UNICA }
+        .groupBy { it.serie }.map { (_, l) -> l.maxBy { it.vencimento } }.sortedBy { it.nome }
+
+    /** Conta que a empresa atualiza: a escolhida, ou uma adivinhada pelo nome (luz/energia, água...). */
+    fun serieDaFonte(f: Fonte): String? {
+        if (f.serie.isNotBlank() && series().any { it.serie == f.serie }) return f.serie
+        val dicas = f.palavras + when (f.icone) {
+            "⚡" -> listOf("luz", "energia", "equatorial")
+            "💧" -> listOf("água", "agua", "caesa")
+            "📶" -> listOf("internet", "wifi", "fibra")
+            else -> emptyList()
+        }
+        return series().firstOrNull { c -> dicas.any { c.nome.lowercase(BR).contains(it) } }?.serie
+    }
+
+    /** A conta em aberto de uma série (a mais antiga ainda não paga). */
+    fun abertaDaSerie(serie: String): Conta? =
+        visiveis(_contas.value).filter { it.serie == serie && !it.paga }.minByOrNull { it.vencimento }
+
+    /**
+     * Põe na conta o que foi lido da fatura (boleto ou Pix): valor exato, vencimento (quando o boleto traz)
+     * e o código para pagar. Retorna a conta atualizada, ou null se o código não for boleto nem Pix.
+     */
+    @Synchronized
+    fun aplicarFatura(id: String, bruto: String): Conta? {
+        val c = conta(id) ?: return null
+        val t = bruto.trim()
+        val nova = Pix.ler(t)?.let { p ->
+            c.copy(forma = Forma.PIX, codigo = t, valor = p.valor ?: c.valor, estimado = if (p.valor != null) false else c.estimado)
+        } ?: Boleto.ler(t)?.let { b ->
+            c.copy(
+                forma = Forma.BOLETO, codigo = b.linha, valor = b.valor ?: c.valor,
+                vencimento = b.vencimento ?: c.vencimento, estimado = if (b.valor != null) false else c.estimado,
+            )
+        } ?: return null
+        salvarConta(nova)
+        return nova
+    }
+
     // ---------- Cobranças ----------
 
     fun cobranca(id: String) = _cobrancas.value.firstOrNull { it.id == id }

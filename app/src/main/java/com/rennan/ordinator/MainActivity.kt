@@ -2,7 +2,9 @@ package com.rennan.ordinator
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
@@ -25,7 +27,7 @@ import com.rennan.ordinator.ui.*
 
 /** Telas que abrem por cima das abas. */
 sealed interface Tela {
-    data class EditarConta(val id: String?) : Tela
+    data class EditarConta(val id: String?, val codigo: String? = null) : Tela
     data class Pessoa(val id: String) : Tela
     data class EditarCobranca(val id: String?) : Tela
     data class Cobrar(val id: String) : Tela
@@ -105,7 +107,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             Tema {
                 Box(Modifier.fillMaxSize()) {
-                    App(pedido)
+                    App(pedido, travado = bloqueado.value)
                     if (bloqueado.value) TelaBloqueio(onDesbloquear = { desbloquear() })
                 }
             }
@@ -137,12 +139,13 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-private fun App(pedido: MutableState<Intent?>) {
+private fun App(pedido: MutableState<Intent?>, travado: Boolean) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var aba by rememberSaveable { mutableIntStateOf(0) }
     val pilha = remember { mutableStateListOf<Tela>() }
     var abrirConta by remember { mutableStateOf<String?>(null) }
     var atualizacao by remember { mutableStateOf<VersaoNova?>(null) }
+    var fatura by remember { mutableStateOf<Uri?>(null) }
 
     // Veio de uma notificação?
     LaunchedEffect(pedido.value) {
@@ -162,6 +165,30 @@ private fun App(pedido: MutableState<Intent?>) {
         if (i.getBooleanExtra(Avisos.EXTRA_ATUALIZAR, false)) {
             Atualizador.verificar()?.let { atualizacao = it }
         }
+        // "Compartilhar → Ordinator" com o PDF/foto da fatura
+        if (i.action == Intent.ACTION_SEND) {
+            val u: Uri? = if (Build.VERSION.SDK_INT >= 33) {
+                i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                i.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
+            if (u != null) {
+                aba = 0
+                pilha.clear()
+                fatura = u
+            }
+        }
+        // Tocou em "Atualizar conta" no aviso "Chegou sua conta nova"
+        i.getStringExtra(Ouvinte.EXTRA_SERIE)?.let { serie ->
+            aba = 0
+            pilha.clear()
+            Dados.serieAlvo = serie.ifBlank { null }
+            if (serie.isNotBlank()) Dados.abertaDaSerie(serie)?.let { abrirConta = it.id }
+            Toast.makeText(
+                ctx, "Abra o PDF da fatura no e-mail e toque em Compartilhar → Ordinator", Toast.LENGTH_LONG,
+            ).show()
+        }
         i.getStringExtra(Avisos.EXTRA_ID)?.let { id ->
             aba = 0
             pilha.clear()
@@ -176,7 +203,7 @@ private fun App(pedido: MutableState<Intent?>) {
 
     Box(Modifier.fillMaxSize().background(Fundo).systemBarsPadding().imePadding()) {
         when (val t = pilha.lastOrNull()) {
-            is Tela.EditarConta -> TelaNovaConta(t.id, voltar)
+            is Tela.EditarConta -> TelaNovaConta(t.id, voltar, t.codigo)
             is Tela.Pessoa -> TelaPessoa(
                 t.id, voltar,
                 cobrar = { pilha.add(Tela.Cobrar(t.id)) },
@@ -220,4 +247,12 @@ private fun App(pedido: MutableState<Intent?>) {
     }
 
     atualizacao?.let { FolhaAtualizacao(it) { atualizacao = null } }
+    if (!travado) {
+        fatura?.let { u ->
+            FolhaFatura(u, fechar = { fatura = null }, novaConta = { codigo ->
+                fatura = null
+                pilha.add(Tela.EditarConta(null, codigo))
+            })
+        }
+    }
 }
