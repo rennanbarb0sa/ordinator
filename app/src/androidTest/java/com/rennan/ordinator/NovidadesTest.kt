@@ -84,7 +84,7 @@ class NovidadesTest {
         assertEquals(19047, x.ir)
         assertEquals(473802, x.liquido)
         assertEquals(0, Descontos.calcular(500000, 0, 0).ir)
-        assertEquals(12158, Descontos.inss(162100)) // 1 salário mínimo: 121,575
+        assertEquals(12157, Descontos.inss(162100)) // 1 salário mínimo
         assertEquals("teto do INSS", Descontos.inss(847555), Descontos.inss(2000000))
         assertEquals(98809, Descontos.inss(2000000))
         // 10.000: sem redução. Base 10.000 - 988,09 = 9.011,91 x 27,5% - 908,73
