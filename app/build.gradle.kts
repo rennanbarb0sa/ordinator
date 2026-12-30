@@ -14,28 +14,15 @@ android {
         targetSdk = 35
         // O número da compilação do GitHub vira o versionCode: cada versão nova é sempre maior.
         versionCode = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
-        versionName = "0.6.0"
+        versionName = "0.6.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-
-    // Assinatura fixa: sem ela o Android recusa instalar uma versão por cima da outra.
-    // A chave fica cifrada em assinatura/ordinator.jks.enc e só é aberta no GitHub com o segredo ORDINATOR_SENHA.
-    val chave = file("ordinator.jks")
-    signingConfigs {
-        create("ordinator") {
-            if (chave.exists()) {
-                storeFile = chave
-                storePassword = System.getenv("ORDINATOR_SENHA")
-                keyAlias = "ordinator"
-                keyPassword = System.getenv("ORDINATOR_SENHA")
-            }
-        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (chave.exists()) signingConfigs.getByName("ordinator") else signingConfigs.getByName("debug")
+// Assinatura provisória: a de verdade é posta depois, no GitHub (.github/chave.sh).
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
