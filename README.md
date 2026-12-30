@@ -32,7 +32,8 @@ App Android (Kotlin + Jetpack Compose). Seus dados ficam só no celular.
 ## Gerar o APK
 
 Cada envio para `main` roda o Actions ("Gerar APK", ~5 min) e publica o APK em **Releases**.
-Precisa do segredo `ORDINATOR_SENHA` (Settings → Secrets and variables → Actions).
+Precisa do segredo `ORDINATOR_SENHA_NOVA` (Settings → Secrets and variables → Actions).
+A chave está cifrada em `assinatura/ordinator-2.jks.enc`; `linhagem.bin` prova que ela sucede a chave antiga.
 
 ## Testes
 
