@@ -159,7 +159,7 @@ fun FolhaConta(c: Conta, fechar: () -> Unit, editar: () -> Unit) {
         }
     }
 
-    ModalBottomSheet(onDismissRequest = fechar, containerColor = Fundo) {
+    Folha(onDismissRequest = fechar, containerColor = Fundo) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(bottom = 28.dp)) {
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icone(c.icone)
@@ -294,7 +294,7 @@ fun FolhaConta(c: Conta, fechar: () -> Unit, editar: () -> Unit) {
 
     if (apagar) {
         val repete = c.tipo != Tipo.UNICA
-        AlertDialog(
+        Dialogo(
             onDismissRequest = { apagar = false },
             title = { Text("Apagar ${c.nome}?") },
             text = { Text(if (repete) "Esta conta se repete todo mês. Quer apagar só esta ou parar de repetir?" else "Não dá para desfazer.") },

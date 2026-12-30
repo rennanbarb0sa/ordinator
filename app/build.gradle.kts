@@ -14,7 +14,8 @@ android {
         targetSdk = 35
         // O número da compilação do GitHub vira o versionCode: cada versão nova é sempre maior.
         versionCode = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
-        versionName = "0.5.1"
+        versionName = "0.6.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Assinatura fixa: sem ela o Android recusa instalar uma versão por cima da outra.
@@ -82,4 +83,10 @@ dependencies {
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
     // Lê o texto do comprovante (para achar o valor pago); usa o modelo do Google Play Services
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+
+    // Testes num Android virtual (.github/workflows/testar.yml)
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core-ktx:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }

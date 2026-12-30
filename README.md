@@ -20,10 +20,23 @@ App Android (Kotlin + Jetpack Compose). Seus dados ficam só no celular.
 - Atrasou: lembra de novo todo dia, a cada 3 ou 7 dias (você escolhe)
 - Mensagem pronta em 3 tons (leve, normal, firme), com valor e sua chave Pix; abre o seu WhatsApp e você só toca em enviar
 
+**Backup** (Ajustes → Backup)
+- Exportar e importar um arquivo `.ordinator` (zip com contas, cobranças, ajustes e comprovantes; sem senha)
+- Automático toda semana: numa pasta do celular (guarda os 4 últimos) ou num arquivo do Google Drive
+- Antes de restaurar, o app guarda uma cópia do estado atual
+
+**Bloqueio com digital**
+- Avisos na tela travada sem nome nem valor; "Já paguei" e "Adiar" abrem o app e pedem a digital
+- Diálogos e folhas abertos fecham quando o app trava
+
 ## Gerar o APK
 
 Cada envio para `main` roda o Actions ("Gerar APK", ~5 min) e publica o APK em **Releases**.
 Precisa do segredo `ORDINATOR_SENHA` (Settings → Secrets and variables → Actions).
+
+## Testes
+
+Cada envio para um ramo que não seja `main` roda o Actions ("Testar"): compila e testa backup, avisos e bloqueio num Android virtual.
 
 ## Limites honestos
 

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +56,35 @@ fun Tema(conteudo: @Composable () -> Unit) {
         ),
         content = conteudo,
     )
+}
+
+/** true enquanto a tela de bloqueio cobre o app. */
+val LocalTravado = compositionLocalOf { false }
+
+/**
+ * Janelas (diálogos e folhas) ficam por cima de tudo, até da tela de bloqueio. Estas duas fecham quando
+ * o app trava e só voltam depois da digital, sem perder o que estava digitado.
+ */
+@Composable
+fun Dialogo(
+    onDismissRequest: () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null,
+) {
+    if (LocalTravado.current) return
+    AlertDialog(
+        onDismissRequest = onDismissRequest, title = title, text = text,
+        confirmButton = confirmButton, dismissButton = dismissButton,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Folha(onDismissRequest: () -> Unit, containerColor: Color = Fundo, conteudo: @Composable ColumnScope.() -> Unit) {
+    if (LocalTravado.current) return
+    ModalBottomSheet(onDismissRequest = onDismissRequest, containerColor = containerColor, content = conteudo)
 }
 
 @Composable
@@ -306,6 +336,7 @@ fun Cartao(modifier: Modifier = Modifier, conteudo: @Composable ColumnScope.() -
 @Composable
 fun SeletorData(dia: Long, aoEscolher: (Long) -> Unit, aoFechar: () -> Unit) {
     val estado = rememberDatePickerState(initialSelectedDateMillis = dia * 86_400_000L)
+    if (LocalTravado.current) return
     DatePickerDialog(
         onDismissRequest = aoFechar,
         confirmButton = {

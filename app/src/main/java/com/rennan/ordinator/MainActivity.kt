@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.view.WindowManager
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.BackHandler
@@ -23,7 +24,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.rennan.ordinator.ui.*
+import kotlinx.coroutines.launch
 
 /** Telas que abrem por cima das abas. */
 sealed interface Tela {
@@ -31,6 +35,7 @@ sealed interface Tela {
     data class Pessoa(val id: String) : Tela
     data class EditarCobranca(val id: String?) : Tela
     data class Cobrar(val id: String) : Tela
+    data object BackupDados : Tela
 }
 
 class MainActivity : FragmentActivity() {
@@ -103,11 +108,16 @@ class MainActivity : FragmentActivity() {
         Avisos.criarCanais(this)
         Avisos.agendar(this)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        // Tela recriada pelo Android: "Já paguei"/"Adiar" já foram feitos, não repete.
+        if (savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) {
+            intent.removeExtra(Avisos.EXTRA_PAGAR)
+            intent.removeExtra(Avisos.EXTRA_ADIAR)
+        }
         pedido.value = intent
         setContent {
             Tema {
                 Box(Modifier.fillMaxSize()) {
-                    App(pedido, travado = bloqueado.value)
+                    CompositionLocalProvider(LocalTravado provides bloqueado.value) { App(pedido) }
                     if (bloqueado.value) TelaBloqueio(onDesbloquear = { desbloquear() })
                 }
             }
@@ -116,6 +126,11 @@ class MainActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Botões da notificação sempre pedem a digital, mesmo se o app acabou de ser usado.
+        if (Dados.ajustes.value.bloqueio && (intent.hasExtra(Avisos.EXTRA_PAGAR) || intent.hasExtra(Avisos.EXTRA_ADIAR))) {
+            bloqueado.value = true
+            window.decorView.post { if (bloqueado.value) desbloquear() }
+        }
         pedido.value = intent
     }
 
@@ -139,7 +154,8 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-private fun App(pedido: MutableState<Intent?>, travado: Boolean) {
+private fun App(pedido: MutableState<Intent?>) {
+    val travado = LocalTravado.current
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var aba by rememberSaveable { mutableIntStateOf(0) }
     val pilha = remember { mutableStateListOf<Tela>() }
@@ -148,7 +164,9 @@ private fun App(pedido: MutableState<Intent?>, travado: Boolean) {
     var fatura by remember { mutableStateOf<Uri?>(null) }
 
     // Veio de uma notificação?
-    LaunchedEffect(pedido.value) {
+    // Com o app travado o pedido espera a digital: nada abre nem muda antes disso.
+    LaunchedEffect(pedido.value, travado) {
+        if (travado) return@LaunchedEffect
         val i = pedido.value ?: return@LaunchedEffect
         pedido.value = null
         i.getStringExtra(Avisos.EXTRA_COBRAR)?.let { id ->
@@ -162,8 +180,29 @@ private fun App(pedido: MutableState<Intent?>, travado: Boolean) {
             pilha.clear()
             pilha.add(Tela.Pessoa(id))
         }
+        i.getStringExtra(Avisos.EXTRA_PAGAR)?.let { id ->
+            val c = Dados.conta(id)
+            if (c != null) {
+                if (!c.paga) Dados.marcarPaga(id, true)
+                NotificationManagerCompat.from(ctx).cancel(Avisos.numero(id))
+                Toast.makeText(ctx, "Marcada como paga ✅", Toast.LENGTH_SHORT).show()
+                aba = 0
+                pilha.clear()
+                abrirConta = id
+            }
+        }
+        i.getStringExtra(Avisos.EXTRA_ADIAR)?.let { id ->
+            Dados.adiar(id)
+            NotificationManagerCompat.from(ctx).cancel(Avisos.numero(id))
+            Toast.makeText(ctx, "Te lembro amanhã", Toast.LENGTH_SHORT).show()
+        }
+        if (i.getBooleanExtra(Avisos.EXTRA_BACKUP, false)) {
+            aba = 2
+            pilha.clear()
+            pilha.add(Tela.BackupDados)
+        }
         if (i.getBooleanExtra(Avisos.EXTRA_ATUALIZAR, false)) {
-            Atualizador.verificar()?.let { atualizacao = it }
+            EscopoApp.launch { Atualizador.verificar()?.let { atualizacao = it } }
         }
         // "Compartilhar → Ordinator" com o PDF/foto da fatura
         if (i.action == Intent.ACTION_SEND) {
@@ -196,12 +235,15 @@ private fun App(pedido: MutableState<Intent?>, travado: Boolean) {
         }
     }
 
+    // Garante o backup da semana mesmo se o aviso diário não rodou.
+    LaunchedEffect(Unit) { EscopoApp.launch { Backup.executarAuto(ctx.applicationContext) } }
+
     LaunchedEffect(Unit) { if (Dados.ajustes.value.atualizarSozinho) atualizacao = Atualizador.verificar() }
 
     // Dados recuperados de uma cópia de segurança (ou ilegíveis): avisa uma vez.
     var avisoDados by remember { mutableStateOf(Dados.aviso) }
     avisoDados?.let { msg ->
-        AlertDialog(
+        Dialogo(
             onDismissRequest = { avisoDados = null; Dados.aviso = null },
             title = { Text("Seus dados") },
             text = { Text(msg) },
@@ -209,10 +251,18 @@ private fun App(pedido: MutableState<Intent?>, travado: Boolean) {
         )
     }
 
-    BackHandler(enabled = pilha.isNotEmpty()) { pilha.removeAt(pilha.lastIndex) }
+    // Travou: tira o cursor dos campos, para o teclado não escrever por baixo da tela de bloqueio.
+    val foco = LocalFocusManager.current
+    LaunchedEffect(travado) { if (travado) foco.clearFocus(force = true) }
+
+    BackHandler(enabled = pilha.isNotEmpty() && !travado) { pilha.removeAt(pilha.lastIndex) }
     val voltar: () -> Unit = { if (pilha.isNotEmpty()) pilha.removeAt(pilha.lastIndex) }
 
-    Box(Modifier.fillMaxSize().background(Fundo).systemBarsPadding().imePadding()) {
+    Box(
+        Modifier.fillMaxSize().background(Fundo).systemBarsPadding().imePadding()
+            // Travado: o leitor de tela também não enxerga o que está por baixo.
+            .then(if (travado) Modifier.clearAndSetSemantics {} else Modifier),
+    ) {
         when (val t = pilha.lastOrNull()) {
             is Tela.EditarConta -> TelaNovaConta(t.id, voltar, t.codigo)
             is Tela.Pessoa -> TelaPessoa(
@@ -222,6 +272,7 @@ private fun App(pedido: MutableState<Intent?>, travado: Boolean) {
             )
             is Tela.EditarCobranca -> TelaNovaCobranca(t.id, voltar)
             is Tela.Cobrar -> TelaCobrar(t.id, voltar)
+            Tela.BackupDados -> TelaBackup(voltar)
             null -> Scaffold(
                 containerColor = Fundo,
                 contentWindowInsets = WindowInsets(0),
@@ -250,7 +301,7 @@ private fun App(pedido: MutableState<Intent?>, travado: Boolean) {
                             cobrar = { pilha.add(Tela.Cobrar(it)) },
                             nova = { pilha.add(Tela.EditarCobranca(null)) },
                         )
-                        else -> TelaAjustes(aoAchar = { atualizacao = it })
+                        else -> TelaAjustes(aoAchar = { atualizacao = it }, abrirBackup = { pilha.add(Tela.BackupDados) })
                     }
                 }
             }
@@ -258,12 +309,10 @@ private fun App(pedido: MutableState<Intent?>, travado: Boolean) {
     }
 
     atualizacao?.let { FolhaAtualizacao(it) { atualizacao = null } }
-    if (!travado) {
-        fatura?.let { u ->
-            FolhaFatura(u, fechar = { fatura = null }, novaConta = { codigo ->
-                fatura = null
-                pilha.add(Tela.EditarConta(null, codigo))
-            })
-        }
+    fatura?.let { u ->
+        FolhaFatura(u, fechar = { fatura = null }, novaConta = { codigo ->
+            fatura = null
+            pilha.add(Tela.EditarConta(null, codigo))
+        })
     }
 }

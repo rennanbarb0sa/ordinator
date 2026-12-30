@@ -22,19 +22,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rennan.ordinator.Comprovantes
+import com.rennan.ordinator.EscopoApp
 import kotlinx.coroutines.launch
 
 /** Três botões: print/foto da galeria, PDF ou câmera. Devolve o nome do arquivo guardado no app. */
 @Composable
 fun BotoesComprovante(aoGuardar: (String) -> Unit) {
     val ctx = LocalContext.current
-    val escopo = rememberCoroutineScope()
     var fotoPendente by remember { mutableStateOf<String?>(null) }
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u ->
-        if (u != null) escopo.launch { Comprovantes.guardar(ctx, u)?.let(aoGuardar) }
+        if (u != null) EscopoApp.launch { Comprovantes.guardar(ctx, u)?.let(aoGuardar) }
     }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
-        if (u != null) escopo.launch { Comprovantes.guardar(ctx, u)?.let(aoGuardar) }
+        if (u != null) EscopoApp.launch { Comprovantes.guardar(ctx, u)?.let(aoGuardar) }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val nome = fotoPendente

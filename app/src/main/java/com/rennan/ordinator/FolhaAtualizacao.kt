@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rennan.ordinator.ui.Folha
 import kotlinx.coroutines.launch
 
 private val CINZA = Color(0xFF8E8E93)
@@ -61,7 +62,7 @@ fun FolhaAtualizacao(versao: VersaoNova, fechar: () -> Unit) {
         }
     }
 
-    ModalBottomSheet(onDismissRequest = fechar, containerColor = Color.White) {
+    Folha(onDismissRequest = fechar, containerColor = Color.White) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Text("Ordinator ${versao.nome}", color = Color(0xFF0F172A), fontSize = 18.sp, fontWeight = FontWeight.Medium)
             Text("Você está na ${BuildConfig.VERSION_NAME}", color = CINZA, fontSize = 13.sp)

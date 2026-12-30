@@ -1,5 +1,8 @@
-Ordinator 0.5.1 — proteção dos seus dados
+Ordinator 0.6.0 — backup e bloqueio mais seguro
 
-- Se o arquivo de dados não puder ser lido, o app não grava mais por cima: guarda o arquivo à parte e recupera a cópia de segurança mais recente
-- O app passa a guardar sozinho uma cópia de segurança por dia dos últimos 3 dias
-- Se algo for recuperado, o app avisa ao abrir
+- Ajustes → Backup: exporte tudo (contas, cobranças, ajustes e comprovantes) num arquivo e importe em outro celular
+- Backup automático toda semana, numa pasta do celular ou no Google Drive
+- Antes de restaurar, o app mostra o que tem no backup e guarda uma cópia do que você tem hoje
+- Com o bloqueio ligado, os avisos na tela travada não mostram nome nem valor
+- "Já paguei" e "Adiar" na notificação passam a pedir a digital
+- Janelas abertas fecham quando o app trava e voltam depois da digital

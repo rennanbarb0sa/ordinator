@@ -9,15 +9,23 @@ import android.net.Uri
 import android.util.Log
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
 import java.io.File
+
+/** Trabalho que precisa terminar mesmo se a janela que começou fechar (ex.: o app travou com a câmera aberta). */
+val EscopoApp = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
 /** Comprovantes ficam só no celular, em files/comprovantes (fora da galeria). */
 object Comprovantes {
     private fun pasta(ctx: Context) = File(ctx.filesDir, "comprovantes").apply { mkdirs() }
 
     fun arquivo(ctx: Context, nome: String) = File(pasta(ctx), nome)
+
+    /** Nome simples de arquivo, sem pastas (backups vêm de fora do app). */
+    fun nomeValido(nome: String) = Regex("[A-Za-z0-9_-]+\\.(jpg|png|pdf)").matches(nome)
 
     fun ehPdf(nome: String) = nome.endsWith(".pdf")
 
