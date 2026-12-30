@@ -88,7 +88,7 @@ class TelaTest {
         tocar("Ordinator")
         tocar("Use this folder")
         tocar("Allow")
-        achar(By.textStartsWith("✓ ").textContains("/"))
+        achar(By.text(Pattern.compile("✓ .*/.*")))
         foto("4-automatico-feito")
         val arquivos = shell("ls /sdcard/Documents/Ordinator")
         assertTrue(arquivos, arquivos.contains("Ordinator-auto-"))
