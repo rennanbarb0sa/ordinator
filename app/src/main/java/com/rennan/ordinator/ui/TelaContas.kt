@@ -159,7 +159,7 @@ fun FolhaConta(c: Conta, fechar: () -> Unit, editar: () -> Unit) {
         }
     }
 
-    Folha(onDismissRequest = fechar, containerColor = Fundo) {
+    Folha(onDismissRequest = fechar, containerColor = Fundo, inteira = true) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 4.dp).padding(bottom = 28.dp)) {
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icone(c.icone)

@@ -60,9 +60,14 @@ fun Dialogo(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Folha(onDismissRequest: () -> Unit, containerColor: Color = Fundo, conteudo: @Composable ColumnScope.() -> Unit) {
+fun Folha(onDismissRequest: () -> Unit, containerColor: Color = Fundo, inteira: Boolean = false, conteudo: @Composable ColumnScope.() -> Unit) {
     if (LocalTravado.current) return
-    ModalBottomSheet(onDismissRequest = onDismissRequest, containerColor = containerColor, content = conteudo)
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        // inteira: já abre toda, sem parar na metade da tela
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = inteira),
+        containerColor = containerColor, content = conteudo,
+    )
 }
 
 @Composable
