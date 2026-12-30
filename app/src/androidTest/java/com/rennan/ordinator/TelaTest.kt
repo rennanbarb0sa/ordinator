@@ -109,7 +109,9 @@ class TelaTest {
     private fun avisos(): List<Notification> {
         Avisos.verificar(ctx)
         Thread.sleep(1500)
-        return nm.activeNotifications.map { it.notification }.filter { it.channelId == Avisos.CANAL_CONTAS || it.channelId == Avisos.CANAL_COBRANCAS }
+        return nm.activeNotifications.map { it.notification }
+            .filter { it.flags and Notification.FLAG_GROUP_SUMMARY == 0 } // resumo que o próprio Android cria
+            .filter { it.channelId == Avisos.CANAL_CONTAS || it.channelId == Avisos.CANAL_COBRANCAS }
     }
 
     private fun semDadosPessoais(n: Notification) {
@@ -163,7 +165,7 @@ class TelaTest {
         achar(By.clazz("android.widget.EditText"))
         assertFalse(Dados.conta("luz")!!.paga)
         digitarPin()
-        achar(By.text("Desfazer pagamento"))
+        achar(By.text("Linha digitável"))
         assertTrue(Dados.conta("luz")!!.paga)
         foto("7-pago-depois-do-pin")
 
@@ -176,11 +178,11 @@ class TelaTest {
         shell("input keyevent 4")
         achar(By.text("Usar o PIN do celular"))
         foto("8-travado-sem-folha")
-        assertFalse(dev.hasObject(By.text("Desfazer pagamento")))
+        assertFalse(dev.hasObject(By.text("Linha digitável")))
         assertFalse(dev.hasObject(By.textContains("Conta de luz")))
         tocar("Usar o PIN do celular")
         digitarPin()
-        achar(By.text("Desfazer pagamento"))
+        achar(By.text("Linha digitável"))
         foto("9-folha-voltou")
     }
 }
