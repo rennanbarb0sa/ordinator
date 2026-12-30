@@ -3,6 +3,7 @@ package com.rennan.ordinator.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,40 +23,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-// ---------- Cores ----------
-val Fundo = Color(0xFFF8FAFC)
-val Texto = Color(0xFF0F172A)
-val TextoSuave = Color(0xFF64748B)
-val Linha = Color(0xFFE2E8F0)
-val Verde = Color(0xFF0F766E)
-val VerdeClaro = Color(0xFF14B8A6)
-val Anil = Color(0xFF4338CA)
-val AnilClaro = Color(0xFF6366F1)
-val WhatsVerde = Color(0xFF25D366)
-val Vermelho = Color(0xFFEF4444)
-val Ambar = Color(0xFFF59E0B)
-val Ok = Color(0xFF22C55E)
-
-enum class Estado(val borda: Color, val fundo: Color, val texto: Color) {
-    ATRASADO(Vermelho, Color(0xFFFEE2E2), Color(0xFFB91C1C)),
-    PERTO(Ambar, Color(0xFFFEF3C7), Color(0xFFB45309)),
-    PAGO(Ok, Color(0xFFDCFCE7), Color(0xFF15803D)),
-    NORMAL(Linha, Color(0xFFF1F5F9), Color(0xFF475569)),
-}
+import com.rennan.ordinator.TemaApp
 
 @Composable
-fun Tema(conteudo: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = Verde,
-            secondary = Anil,
-            background = Fundo,
-            surface = Color.White,
-            onSurface = Texto,
-        ),
-        content = conteudo,
-    )
+fun Tema(tema: TemaApp, conteudo: @Composable () -> Unit) {
+    val escuro = when (tema) {
+        TemaApp.CLARO -> false
+        TemaApp.ESCURO -> true
+        TemaApp.SISTEMA -> isSystemInDarkTheme()
+    }
+    if (Escuro != escuro) Escuro = escuro
+    MaterialTheme(colorScheme = esquema(escuro), content = conteudo)
 }
 
 /** true enquanto a tela de bloqueio cobre o app. */
@@ -105,18 +83,18 @@ fun Cabecalho(sub: String, titulo: String, voltar: (() -> Unit)? = null, acoes: 
 }
 
 @Composable
-fun CartaoTotal(rotulo: String, valor: String, chips: List<String>, cor1: Color, cor2: Color) {
+fun CartaoTotal(rotulo: String, valor: String, chips: List<String>, cores: List<Color>, corValor: Color = Color.White) {
     Column(
         Modifier
             .padding(horizontal = 16.dp)
             .padding(bottom = 12.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(cor1, cor2)))
+            .background(Brush.linearGradient(cores))
             .padding(18.dp),
     ) {
         Text(rotulo, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
-        Text(valor, color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+        Text(valor, color = corValor, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
         if (chips.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -135,7 +113,7 @@ fun CartaoTotal(rotulo: String, valor: String, chips: List<String>, cor1: Color,
 @Composable
 fun Secao(titulo: String, extra: String = "") {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 10.dp, bottom = 8.dp)) {
-        Text(titulo, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155), modifier = Modifier.weight(1f))
+        Text(titulo, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Texto2, modifier = Modifier.weight(1f))
         if (extra.isNotEmpty()) Text(extra, fontSize = 12.sp, color = Color(0xFF94A3B8))
     }
 }
@@ -159,7 +137,7 @@ fun Avatar(nome: String, tamanho: Int = 40) {
 
 @Composable
 fun Icone(emoji: String) {
-    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF1F5F9)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Neutro), contentAlignment = Alignment.Center) {
         Text(emoji, fontSize = 19.sp)
     }
 }
@@ -181,7 +159,7 @@ fun Item(
             .padding(bottom = 8.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White)
+            .background(Superficie)
             .clickable(onClick = onClick)
             .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
@@ -252,8 +230,8 @@ fun Campo(
             keyboardOptions = KeyboardOptions(keyboardType = teclado),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = Color.White,
-                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Superficie,
+                focusedContainerColor = Superficie,
                 unfocusedBorderColor = Linha,
             ),
         )
@@ -270,7 +248,7 @@ fun CampoBotao(rotulo: String, valor: String, modifier: Modifier = Modifier, aut
         }
         Spacer(Modifier.height(4.dp))
         Box(
-            Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
+            Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(12.dp)).background(Superficie)
                 .border(1.dp, Linha, RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 16.dp),
             contentAlignment = Alignment.CenterStart,
         ) { Text(valor, fontSize = 16.sp, color = Texto) }
@@ -287,11 +265,11 @@ fun <T> Opcoes(opcoes: List<T>, marcada: T, rotulo: (T) -> String, cor: Color = 
         opcoes.forEach { o ->
             val sel = o == marcada
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (sel) Color.White else Color.Transparent)
+                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (!sel) Color.Transparent else if (Escuro) cor else Color.White)
                     .clickable { aoEscolher(o) }.padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(rotulo(o), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (sel) cor else Color(0xFF475569), maxLines = 1)
+                Text(rotulo(o), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (!sel) TextoNeutro else if (Escuro) sobre(cor) else cor, maxLines = 1)
             }
         }
     }
@@ -304,7 +282,7 @@ fun Marcador(texto: String, marcado: Boolean, cor: Color = Anil, modifier: Modif
         modifier.clip(RoundedCornerShape(10.dp)).background(if (marcado) cor else Linha).clickable(onClick = aoTrocar)
             .padding(vertical = 9.dp, horizontal = 10.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(texto, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (marcado) Color.White else Color(0xFF475569), maxLines = 1) }
+    ) { Text(texto, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (marcado) sobre(cor) else TextoNeutro, maxLines = 1) }
 }
 
 @Composable
@@ -313,13 +291,13 @@ fun BotaoGrande(texto: String, cor: Color, modifier: Modifier = Modifier, contor
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(if (contorno) Color.White else cor)
+            .background(if (contorno) Superficie else cor)
             .then(if (contorno) Modifier.border(1.dp, Linha, RoundedCornerShape(14.dp)) else Modifier)
             .clickable(onClick = onClick)
             .padding(vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(texto, color = if (contorno) Color(0xFF334155) else Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(texto, color = if (contorno) Texto2 else sobre(cor), fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
 }
 
@@ -327,7 +305,7 @@ fun BotaoGrande(texto: String, cor: Color, modifier: Modifier = Modifier, contor
 fun Cartao(modifier: Modifier = Modifier, conteudo: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp)).background(Color.White).padding(14.dp),
+            .clip(RoundedCornerShape(16.dp)).background(Superficie).padding(14.dp),
         content = conteudo,
     )
 }

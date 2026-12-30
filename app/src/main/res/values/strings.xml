@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ordinator</string>
+    <string name="widget_contas">Contas a pagar</string>
+    <string name="widget_contas_descricao">Quanto falta pagar no mês e as próximas contas</string>
+    <string name="widget_receber">A receber</string>
+    <string name="widget_receber_descricao">Quanto te devem</string>
+    <string name="widget_pagas">Pagas no mês</string>
+    <string name="widget_pagas_descricao">Quantas contas do mês já foram pagas</string>
 </resources>

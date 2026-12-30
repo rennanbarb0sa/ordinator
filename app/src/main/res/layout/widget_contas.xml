@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Os textos são de exemplo (aparecem na lista de widgets); Widgets.kt troca todos. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_fundo"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingHorizontal="17dp"
+    android:paddingVertical="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/marca"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="Ordinator"
+            android:textColor="@color/w_marca"
+            android:textSize="12sp"
+            android:layout_weight="1"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/mes"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="janeiro"
+            android:textColor="@color/w_suave"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/rotulo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:text="Falta pagar este mês"
+        android:textColor="@color/w_suave"
+        android:layout_marginTop="4dp"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/total"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:text="R$ 369,90"
+        android:textColor="@color/w_texto"
+        android:textSize="25sp"
+        android:textStyle="bold"
+        android:ellipsize="end" />
+
+    <LinearLayout
+        android:id="@+id/l1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="5dp">
+
+        <TextView
+            android:id="@+id/l1_ponto"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="●"
+            android:textColor="@color/w_suave"
+            android:textSize="10sp"
+            android:layout_marginEnd="8dp" />
+
+        <TextView
+            android:id="@+id/l1_nome"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="Conta de luz"
+            android:textColor="@color/w_texto"
+            android:textSize="14sp"
+            android:layout_weight="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/l1_quando"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="em 2 dias"
+            android:textColor="@color/w_suave"
+            android:textSize="12sp"
+            android:layout_marginStart="6dp" />
+
+        <TextView
+            android:id="@+id/l1_valor"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="R$ 180,00"
+            android:textColor="@color/w_texto"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginStart="8dp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/l2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="5dp">
+
+        <TextView
+            android:id="@+id/l2_ponto"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="●"
+            android:textColor="@color/w_suave"
+            android:textSize="10sp"
+            android:layout_marginEnd="8dp" />
+
+        <TextView
+            android:id="@+id/l2_nome"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="Internet"
+            android:textColor="@color/w_texto"
+            android:textSize="14sp"
+            android:layout_weight="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/l2_quando"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="em 4 dias"
+            android:textColor="@color/w_suave"
+            android:textSize="12sp"
+            android:layout_marginStart="6dp" />
+
+        <TextView
+            android:id="@+id/l2_valor"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="R$ 99,90"
+            android:textColor="@color/w_texto"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginStart="8dp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/l3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="5dp">
+
+        <TextView
+            android:id="@+id/l3_ponto"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="●"
+            android:textColor="@color/w_suave"
+            android:textSize="10sp"
+            android:layout_marginEnd="8dp" />
+
+        <TextView
+            android:id="@+id/l3_nome"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="Conta de água"
+            android:textColor="@color/w_texto"
+            android:textSize="14sp"
+            android:layout_weight="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/l3_quando"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="20/01"
+            android:textColor="@color/w_suave"
+            android:textSize="12sp"
+            android:layout_marginStart="6dp" />
+
+        <TextView
+            android:id="@+id/l3_valor"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="~R$ 90,00"
+            android:textColor="@color/w_texto"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginStart="8dp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/rodape"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:text="Toque para abrir com a digital"
+        android:textColor="@color/w_suave"
+        android:layout_marginTop="6dp"
+        android:textSize="12sp"
+        android:visibility="gone" />
+</LinearLayout>

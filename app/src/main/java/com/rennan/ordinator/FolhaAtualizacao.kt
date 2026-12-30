@@ -28,7 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rennan.ordinator.ui.Folha
+import com.rennan.ordinator.ui.*
 import kotlinx.coroutines.launch
 
 private val CINZA = Color(0xFF8E8E93)
@@ -62,22 +62,22 @@ fun FolhaAtualizacao(versao: VersaoNova, fechar: () -> Unit) {
         }
     }
 
-    Folha(onDismissRequest = fechar, containerColor = Color.White) {
+    Folha(onDismissRequest = fechar, containerColor = Superficie) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-            Text("Ordinator ${versao.nome}", color = Color(0xFF0F172A), fontSize = 18.sp, fontWeight = FontWeight.Medium)
+            Text("Ordinator ${versao.nome}", color = Texto, fontSize = 18.sp, fontWeight = FontWeight.Medium)
             Text("Você está na ${BuildConfig.VERSION_NAME}", color = CINZA, fontSize = 13.sp)
 
             if (versao.notas.isNotBlank()) {
                 Spacer(Modifier.height(14.dp))
-                Text(versao.notas.take(800), color = Color(0xFF334155), fontSize = 13.sp, lineHeight = 20.sp)
+                Text(versao.notas.take(800), color = Texto2, fontSize = 13.sp, lineHeight = 20.sp)
             }
 
             Spacer(Modifier.height(20.dp))
             if (baixando) {
                 LinearProgressIndicator(
                     progress = { progresso },
-                    color = Color(0xFF0F766E),
-                    trackColor = Color(0xFFE2E8F0),
+                    color = Verde,
+                    trackColor = Linha,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -87,12 +87,12 @@ fun FolhaAtualizacao(versao: VersaoNova, fechar: () -> Unit) {
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(50))
-                        .background(Color(0xFF0F766E))
+                        .background(Verde)
                         .clickable { atualizar() }
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Atualizar", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text("Atualizar", color = sobre(Verde), fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 }
                 Text(
                     "Agora não",

@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -22,12 +23,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.rennan.ordinator.ui.*
 import kotlinx.coroutines.launch
+
+const val ABA_CONTAS = 0
+const val ABA_CALENDARIO = 1
+const val ABA_COBRANCAS = 2
+const val ABA_AJUSTES = 3
 
 /** Telas que abrem por cima das abas. */
 sealed interface Tela {
@@ -36,6 +41,7 @@ sealed interface Tela {
     data class EditarCobranca(val id: String?) : Tela
     data class Cobrar(val id: String) : Tela
     data object BackupDados : Tela
+    data object MeuSalario : Tela
 }
 
 class MainActivity : FragmentActivity() {
@@ -115,7 +121,14 @@ class MainActivity : FragmentActivity() {
         }
         pedido.value = intent
         setContent {
-            Tema {
+            val ajustes by Dados.ajustes.collectAsState()
+            Tema(ajustes.tema) {
+                // Relógio e botões do Android: claros no modo escuro e na tela de bloqueio, que é sempre azul.
+                val fundoEscuro = Escuro || bloqueado.value
+                LaunchedEffect(fundoEscuro) {
+                    val estilo = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { fundoEscuro }
+                    enableEdgeToEdge(estilo, estilo)
+                }
                 Box(Modifier.fillMaxSize()) {
                     CompositionLocalProvider(LocalTravado provides bloqueado.value) { App(pedido) }
                     if (bloqueado.value) TelaBloqueio(onDesbloquear = { desbloquear() })
@@ -157,7 +170,7 @@ class MainActivity : FragmentActivity() {
 private fun App(pedido: MutableState<Intent?>) {
     val travado = LocalTravado.current
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    var aba by rememberSaveable { mutableIntStateOf(0) }
+    var aba by rememberSaveable { mutableIntStateOf(ABA_CONTAS) }
     val pilha = remember { mutableStateListOf<Tela>() }
     var abrirConta by remember { mutableStateOf<String?>(null) }
     var atualizacao by remember { mutableStateOf<VersaoNova?>(null) }
@@ -171,12 +184,12 @@ private fun App(pedido: MutableState<Intent?>) {
         pedido.value = null
         i.getStringExtra(Avisos.EXTRA_COBRAR)?.let { id ->
             Dados.cobranca(id)?.let { c ->
-                aba = 1
+                aba = ABA_COBRANCAS
                 WhatsApp.cobrar(ctx, c, WhatsApp.mensagem(c, if (hoje() - c.vencAtual > 7) Tom.FIRME else Tom.NORMAL, Dados.ajustes.value))
             }
         }
         i.getStringExtra(Avisos.EXTRA_PESSOA)?.let { id ->
-            aba = 1
+            aba = ABA_COBRANCAS
             pilha.clear()
             pilha.add(Tela.Pessoa(id))
         }
@@ -186,7 +199,7 @@ private fun App(pedido: MutableState<Intent?>) {
                 if (!c.paga) Dados.marcarPaga(id, true)
                 NotificationManagerCompat.from(ctx).cancel(Avisos.numero(id))
                 Toast.makeText(ctx, "Marcada como paga ✅", Toast.LENGTH_SHORT).show()
-                aba = 0
+                aba = ABA_CONTAS
                 pilha.clear()
                 abrirConta = id
             }
@@ -197,7 +210,7 @@ private fun App(pedido: MutableState<Intent?>) {
             Toast.makeText(ctx, "Te lembro amanhã", Toast.LENGTH_SHORT).show()
         }
         if (i.getBooleanExtra(Avisos.EXTRA_BACKUP, false)) {
-            aba = 2
+            aba = ABA_AJUSTES
             pilha.clear()
             pilha.add(Tela.BackupDados)
         }
@@ -213,14 +226,14 @@ private fun App(pedido: MutableState<Intent?>) {
                 i.getParcelableExtra(Intent.EXTRA_STREAM)
             }
             if (u != null) {
-                aba = 0
+                aba = ABA_CONTAS
                 pilha.clear()
                 fatura = u
             }
         }
         // Tocou em "Atualizar conta" no aviso "Chegou sua conta nova"
         i.getStringExtra(Ouvinte.EXTRA_SERIE)?.let { serie ->
-            aba = 0
+            aba = ABA_CONTAS
             pilha.clear()
             Dados.serieAlvo = serie.ifBlank { null }
             if (serie.isNotBlank()) Dados.abertaDaSerie(serie)?.let { abrirConta = it.id }
@@ -228,8 +241,10 @@ private fun App(pedido: MutableState<Intent?>) {
                 ctx, "Abra o PDF da fatura no e-mail e toque em Compartilhar → Ordinator", Toast.LENGTH_LONG,
             ).show()
         }
+        // Tocou no widget (com um formulário aberto, não troca de tela)
+        i.getIntExtra(Avisos.EXTRA_ABA, -1).let { if (it >= 0 && pilha.isEmpty()) aba = it }
         i.getStringExtra(Avisos.EXTRA_ID)?.let { id ->
-            aba = 0
+            aba = ABA_CONTAS
             pilha.clear()
             abrirConta = id
         }
@@ -273,20 +288,21 @@ private fun App(pedido: MutableState<Intent?>) {
             is Tela.EditarCobranca -> TelaNovaCobranca(t.id, voltar)
             is Tela.Cobrar -> TelaCobrar(t.id, voltar)
             Tela.BackupDados -> TelaBackup(voltar)
+            Tela.MeuSalario -> TelaSalario(voltar)
             null -> Scaffold(
                 containerColor = Fundo,
                 contentWindowInsets = WindowInsets(0),
                 bottomBar = {
-                    NavigationBar(containerColor = Color.White, windowInsets = WindowInsets(0)) {
-                        listOf("🏠" to "Contas", "🤝" to "Cobranças", "⚙️" to "Ajustes").forEachIndexed { i, (emoji, nome) ->
+                    NavigationBar(containerColor = Superficie, windowInsets = WindowInsets(0)) {
+                        listOf("🏠" to "Contas", "📅" to "Calendário", "🤝" to "Cobranças", "⚙️" to "Ajustes").forEachIndexed { i, (emoji, nome) ->
                             NavigationBarItem(
                                 selected = aba == i,
                                 onClick = { aba = i },
                                 icon = { Text(emoji, fontSize = 20.sp) },
                                 label = { Text(nome) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedTextColor = if (i == 1) Anil else Verde,
-                                    indicatorColor = if (i == 1) Color(0xFFE0E7FF) else Color(0xFFCCFBF1),
+                                    selectedTextColor = if (i == ABA_COBRANCAS) Anil else Verde,
+                                    indicatorColor = if (i == ABA_COBRANCAS) AnilFundo else VerdeFundo,
                                 ),
                             )
                         }
@@ -295,13 +311,18 @@ private fun App(pedido: MutableState<Intent?>) {
             ) { pad ->
                 Box(Modifier.padding(pad)) {
                     when (aba) {
-                        0 -> TelaContas(abrirConta, aoAbrirConta = { abrirConta = null }, editar = { pilha.add(Tela.EditarConta(it)) })
-                        1 -> TelaCobrancas(
+                        ABA_CONTAS -> TelaContas(abrirConta, aoAbrirConta = { abrirConta = null }, editar = { pilha.add(Tela.EditarConta(it)) })
+                        ABA_CALENDARIO -> TelaCalendario(editar = { pilha.add(Tela.EditarConta(it)) })
+                        ABA_COBRANCAS -> TelaCobrancas(
                             abrir = { pilha.add(Tela.Pessoa(it)) },
                             cobrar = { pilha.add(Tela.Cobrar(it)) },
                             nova = { pilha.add(Tela.EditarCobranca(null)) },
                         )
-                        else -> TelaAjustes(aoAchar = { atualizacao = it }, abrirBackup = { pilha.add(Tela.BackupDados) })
+                        else -> TelaAjustes(
+                            aoAchar = { atualizacao = it },
+                            abrirBackup = { pilha.add(Tela.BackupDados) },
+                            abrirSalario = { pilha.add(Tela.MeuSalario) },
+                        )
                     }
                 }
             }

@@ -16,12 +16,18 @@ import com.rennan.ordinator.*
 import android.content.Intent
 import androidx.compose.ui.graphics.Color
 import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun TelaAjustes(aoAchar: (VersaoNova) -> Unit, abrirBackup: () -> Unit) {
+fun TelaAjustes(aoAchar: (VersaoNova) -> Unit, abrirBackup: () -> Unit, abrirSalario: () -> Unit) {
     val ctx = LocalContext.current
     val escopo = rememberCoroutineScope()
     val a by Dados.ajustes.collectAsState()
@@ -37,11 +43,28 @@ fun TelaAjustes(aoAchar: (VersaoNova) -> Unit, abrirBackup: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
         Cabecalho("Ordinator", "Ajustes")
 
-        Secao("Você")
+        Secao("Aparência")
         Cartao {
-            Campo("Seu nome", nome, { nome = it; Dados.salvarAjustes(a.copy(nome = it)) }, dica = "Aparece na saudação e na cobrança firme")
-            Spacer(Modifier.height(10.dp))
-            Campo("Sua chave Pix", pix, { pix = it; Dados.salvarAjustes(a.copy(chavePix = it)) }, dica = "Vai junto nas mensagens de cobrança")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TemaApp.entries.forEach { t ->
+                    OpcaoTema(t, a.tema == t, Modifier.weight(1f)) { Dados.salvarAjustes(a.copy(tema = t)) }
+                }
+            }
+        }
+
+        Secao("Salário")
+        Cartao(Modifier.clickable(onClick = abrirSalario)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Meu salário", fontSize = 15.sp, color = Texto)
+                    Text(
+                        if (a.salario.cadastrado) "${dinheiro(a.salario.liquido)} líquido · todo dia ${a.salario.dia.toString().padStart(2, '0')}"
+                        else "Cadastre para ver quanto sobra depois das contas",
+                        fontSize = 12.sp, color = TextoSuave,
+                    )
+                }
+                Text("›", fontSize = 22.sp, color = TextoSuave)
+            }
         }
 
         Secao("Segurança")
@@ -66,7 +89,8 @@ fun TelaAjustes(aoAchar: (VersaoNova) -> Unit, abrirBackup: () -> Unit) {
                         // Confirma a digital antes de ligar ou desligar.
                         act.autenticar(if (ligar) "Ligar o bloqueio" else "Desligar o bloqueio") { ok ->
                             if (ok) {
-                                Dados.salvarAjustes(Dados.ajustes.value.copy(bloqueio = ligar))
+                                // O widget começa escondido sempre que o bloqueio é ligado.
+                                Dados.salvarAjustes(Dados.ajustes.value.copy(bloqueio = ligar, widgetValores = false))
                                 act.aplicarPrivacidade(ligar)
                                 Avisos.refazer(ctx)
                             }
@@ -74,6 +98,24 @@ fun TelaAjustes(aoAchar: (VersaoNova) -> Unit, abrirBackup: () -> Unit) {
                     },
                     colors = SwitchDefaults.colors(checkedTrackColor = Verde),
                 )
+            }
+            if (a.bloqueio) {
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Mostrar valores no widget", fontSize = 15.sp, color = Texto)
+                        Text(
+                            if (a.widgetValores) "Ligado: a tela inicial mostra nomes e valores sem pedir a digital."
+                            else "Desligado: a tela inicial mostra só quantas contas há, sem nome nem valor.",
+                            fontSize = 12.sp, color = TextoSuave,
+                        )
+                    }
+                    Switch(
+                        checked = a.widgetValores,
+                        onCheckedChange = { Dados.salvarAjustes(a.copy(widgetValores = it)) },
+                        colors = SwitchDefaults.colors(checkedTrackColor = Verde),
+                    )
+                }
             }
         }
 
@@ -91,11 +133,18 @@ fun TelaAjustes(aoAchar: (VersaoNova) -> Unit, abrirBackup: () -> Unit) {
                             e.ligado -> "Backup automático ligado"
                             else -> "Backup automático desligado"
                         },
-                        fontSize = 12.sp, color = if (e.ligado && e.erro.isNotBlank()) Color(0xFFB45309) else TextoSuave,
+                        fontSize = 12.sp, color = if (e.ligado && e.erro.isNotBlank()) Laranja else TextoSuave,
                     )
                 }
                 Text("›", fontSize = 22.sp, color = TextoSuave)
             }
+        }
+
+        Secao("Você")
+        Cartao {
+            Campo("Seu nome", nome, { nome = it; Dados.salvarAjustes(a.copy(nome = it)) }, dica = "Aparece na saudação e na cobrança firme")
+            Spacer(Modifier.height(10.dp))
+            Campo("Sua chave Pix", pix, { pix = it; Dados.salvarAjustes(a.copy(chavePix = it)) }, dica = "Vai junto nas mensagens de cobrança")
         }
 
         ContasQueChegam(a)
@@ -210,11 +259,11 @@ private fun ContasQueChegam(a: Ajustes) {
         if (a.avisoContas) {
             Spacer(Modifier.height(8.dp))
             if (liberado) {
-                Text("✓ Acesso às notificações liberado", fontSize = 12.sp, color = Color(0xFF15803D), fontWeight = FontWeight.Bold)
+                Text("✓ Acesso às notificações liberado", fontSize = 12.sp, color = VerdeOk, fontWeight = FontWeight.Bold)
             } else {
                 Text(
                     "⚠ Falta liberar o acesso às notificações. Toque aqui e ative o Ordinator.",
-                    fontSize = 12.sp, color = Color(0xFFB45309), fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp, color = Laranja, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { abrirPermissao() },
                 )
             }
@@ -314,6 +363,35 @@ private fun ContasQueChegam(a: Ajustes) {
                 }) { Text("Adicionar") }
             },
             dismissButton = { TextButton(onClick = { nova = false }) { Text("Cancelar") } },
+        )
+    }
+}
+
+/** Miniatura do tema: claro, escuro ou metade de cada. */
+@Composable
+private fun OpcaoTema(t: TemaApp, marcado: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    fun faixa(claro: Color, escuro: Color) = when (t) {
+        TemaApp.CLARO -> Brush.horizontalGradient(listOf(claro, claro))
+        TemaApp.ESCURO -> Brush.horizontalGradient(listOf(escuro, escuro))
+        TemaApp.SISTEMA -> Brush.horizontalGradient(0f to claro, 0.5f to claro, 0.5f to escuro, 1f to escuro)
+    }
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).border(2.dp, if (marcado) Verde else Linha, RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick).padding(7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(9.dp)).background(faixa(Color(0xFFF8FAFC), Color(0xFF0B1426)))
+                .border(1.dp, Linha, RoundedCornerShape(9.dp)).padding(9.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)).background(faixa(Color(0xFF0F766E), Ouro)))
+            Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)).background(faixa(Color(0xFFE2E8F0), Color(0xFF2A3B5C))))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            t.rotulo, fontSize = 12.sp, lineHeight = 15.sp, color = Texto, textAlign = TextAlign.Center,
+            fontWeight = if (marcado) FontWeight.Bold else FontWeight.Medium,
         )
     }
 }

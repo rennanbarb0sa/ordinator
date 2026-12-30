@@ -45,6 +45,7 @@ object Avisos {
     const val EXTRA_PAGAR = "pagar"
     const val EXTRA_ADIAR = "adiar"
     const val EXTRA_BACKUP = "backup"
+    const val EXTRA_ABA = "aba"
     const val CANAL_BACKUP = "backup"
 
     fun criarCanais(ctx: Context) {
@@ -168,7 +169,7 @@ object Avisos {
         Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    private fun abrirApp(ctx: Context, codigo: Int, extras: Intent.() -> Unit = {}): PendingIntent =
+    fun abrirApp(ctx: Context, codigo: Int, extras: Intent.() -> Unit = {}): PendingIntent =
         PendingIntent.getActivity(
             ctx, codigo,
             Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP).apply(extras),
@@ -266,6 +267,7 @@ class AvisoReceiver : BroadcastReceiver() {
             Avisos.DISPARAR -> {
                 Avisos.verificar(ctx)
                 Avisos.agendar(ctx)
+                Widgets.atualizar(ctx)
                 // Backup da semana e procura de atualização em segundo plano (precisa de internet, então não trava o aviso).
                 val pendente = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {

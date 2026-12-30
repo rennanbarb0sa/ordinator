@@ -23,6 +23,7 @@ data class Conteudo(val contas: List<Conta>, val cobrancas: List<Cobranca>, val 
  */
 object Dados {
     private var arquivo: File? = null
+    private var app: Context? = null
 
     private val _contas = MutableStateFlow<List<Conta>>(emptyList())
     /** Todas, inclusive as ocultas (use [visiveis] para mostrar e avisar). */
@@ -79,11 +80,11 @@ object Dados {
     /** Nenhuma conta nem cobrança cadastrada. */
     fun vazio() = _contas.value.isEmpty() && _cobrancas.value.isEmpty()
 
-    /** Troca tudo pelo conteúdo de um backup. O bloqueio com digital continua como está neste celular. */
+    /** Troca tudo pelo conteúdo de um backup. O bloqueio com digital e os valores no widget continuam como estão neste celular. */
     @Synchronized
     fun substituir(d: Conteudo) {
         val antes = Conteudo(_contas.value, _cobrancas.value, _ajustes.value)
-        usar(d.copy(ajustes = d.ajustes.copy(bloqueio = antes.ajustes.bloqueio)))
+        usar(d.copy(ajustes = d.ajustes.copy(bloqueio = antes.ajustes.bloqueio, widgetValores = antes.ajustes.widgetValores)))
         try {
             salvar()
         } catch (e: Exception) {
@@ -99,6 +100,7 @@ object Dados {
         if (arquivo != null) return
         val f = File(ctx.applicationContext.filesDir, "dados.json")
         arquivo = f
+        app = ctx.applicationContext
         if (f.exists()) {
             val ok = runCatching { carregar(f) }.onFailure { Log.e("Ordinator", "Falha ao ler dados", it) }.isSuccess
             if (!ok) {
@@ -146,6 +148,7 @@ object Dados {
             f.writeText(texto)
             tmp.delete()
         }
+        app?.let { Widgets.pedirAtualizacao(it) }
     }
 
     // ---------- Contas ----------

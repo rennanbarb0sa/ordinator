@@ -147,7 +147,7 @@ fun TelaNovaConta(id: String?, voltar: () -> Unit, codigoInicial: String? = null
             status?.let {
                 Text(
                     it, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    color = if (it.startsWith("✓")) Verde else Color(0xFFB45309),
+                    color = if (it.startsWith("✓")) Verde else Laranja,
                     modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 10.dp),
                 )
             }
@@ -189,7 +189,7 @@ fun TelaNovaConta(id: String?, voltar: () -> Unit, codigoInicial: String? = null
                             linha.forEach { e ->
                                 Box(
                                     Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp))
-                                        .background(if (e == icone) Color(0xFFCCFBF1) else Color.White)
+                                        .background(if (e == icone) VerdeFundo else Superficie)
                                         .clickable { icone = e },
                                     contentAlignment = Alignment.Center,
                                 ) { Text(e, fontSize = 20.sp) }
@@ -246,7 +246,7 @@ fun TelaNovaConta(id: String?, voltar: () -> Unit, codigoInicial: String? = null
 @Composable
 private fun BotaoLeitura(emoji: String, texto: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF1E293B)).clickable(onClick = onClick).padding(vertical = 14.dp),
+        modifier.clip(RoundedCornerShape(14.dp)).background(BotaoLeituraFundo).clickable(onClick = onClick).padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(emoji, fontSize = 22.sp)

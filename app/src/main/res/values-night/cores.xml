@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fundo">#0B1426</color>
+    <color name="w_fundo">@color/escuro_fundo</color>
+    <color name="w_texto">@color/escuro_texto</color>
+    <color name="w_suave">@color/escuro_suave</color>
+    <color name="w_marca">@color/escuro_marca</color>
+</resources>

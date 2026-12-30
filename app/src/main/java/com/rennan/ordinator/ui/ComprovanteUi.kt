@@ -59,7 +59,7 @@ fun BotoesComprovante(aoGuardar: (String) -> Unit) {
 @Composable
 private fun BotaoEscuro(emoji: String, texto: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF1E293B)).clickable(onClick = onClick).padding(vertical = 12.dp),
+        modifier.clip(RoundedCornerShape(14.dp)).background(BotaoLeituraFundo).clickable(onClick = onClick).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(emoji, fontSize = 20.sp)
@@ -75,7 +75,7 @@ fun CartaoComprovante(nome: String, titulo: String, detalhe: String, textoEnvio:
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(width = 60.dp, height = 80.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFF1F5F9))
+                Modifier.size(width = 60.dp, height = 80.dp).clip(RoundedCornerShape(10.dp)).background(Neutro)
                     .border(1.dp, Linha, RoundedCornerShape(10.dp)).clickable { Comprovantes.ver(ctx, nome) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -101,7 +101,7 @@ fun CartaoComprovante(nome: String, titulo: String, detalhe: String, textoEnvio:
                 Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Linha).clickable { Comprovantes.ver(ctx, nome) }
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("Ver", fontWeight = FontWeight.Bold, color = Color(0xFF334155), fontSize = 13.sp) }
+            ) { Text("Ver", fontWeight = FontWeight.Bold, color = Texto2, fontSize = 13.sp) }
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(WhatsVerde)
                     .clickable { Comprovantes.enviar(ctx, nome, textoEnvio) }.padding(vertical = 10.dp),

@@ -26,9 +26,6 @@ import androidx.compose.ui.unit.sp
 import com.rennan.ordinator.*
 import kotlinx.coroutines.launch
 
-private val VerdeOk = Color(0xFF15803D)
-private val Laranja = Color(0xFFB45309)
-
 /** Ajustes > Backup: exportar, importar e o backup automático da semana. */
 @Composable
 fun TelaBackup(voltar: () -> Unit) {
@@ -112,9 +109,9 @@ fun TelaBackup(voltar: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
-                        Modifier.size(width = 36.dp, height = 42.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF16284A)),
+                        Modifier.size(width = 36.dp, height = 42.dp).clip(RoundedCornerShape(8.dp)).background(AzulMarinho),
                         contentAlignment = Alignment.Center,
-                    ) { Text("ORD", color = Color(0xFFE7B84F), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) }
+                    ) { Text("ORD", color = Ouro, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(r.nome, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Texto)
@@ -149,19 +146,19 @@ fun TelaBackup(voltar: () -> Unit) {
             }
             if (auto.ligado) {
                 Spacer(Modifier.height(8.dp))
-                LinhaInfo(if (auto.pasta) "Pasta" else "Arquivo", "${auto.rotulo} ›", Color(0xFF16284A)) { if (ocupado == null) escolherOnde = true }
-                HorizontalDivider(color = Color(0xFFF1F5F9))
+                LinhaInfo(if (auto.pasta) "Pasta" else "Arquivo", "${auto.rotulo} ›", Destaque) { if (ocupado == null) escolherOnde = true }
+                HorizontalDivider(color = Neutro)
                 if (auto.ultimo > 0) {
                     LinhaInfo("Último backup", "✓ ${diaCurto(Backup.diaDe(auto.ultimo))}", VerdeOk)
                 } else {
                     LinhaInfo("Último backup", "ainda não houve", TextoSuave)
                 }
-                HorizontalDivider(color = Color(0xFFF1F5F9))
+                HorizontalDivider(color = Neutro)
                 LinhaInfo(
                     "Próximo",
                     auto.proximo?.takeIf { it > hoje() }?.let { diaCurto(it) }
                         ?: if (Dados.vazio()) "quando houver contas" else "no próximo aviso diário",
-                    Color(0xFF334155),
+                    Texto2,
                 )
                 if (auto.erro.isNotBlank()) {
                     Text("⚠ ${auto.erro}", fontSize = 12.sp, color = Laranja, fontWeight = FontWeight.Bold)
@@ -173,8 +170,8 @@ fun TelaBackup(voltar: () -> Unit) {
             Text("Cópias automáticas no celular", fontSize = 12.sp, color = TextoSuave, fontWeight = FontWeight.SemiBold)
             LinhaInfo("Últimos 3 dias", "✓ ativas", VerdeOk)
             if (temCopia) {
-                HorizontalDivider(color = Color(0xFFF1F5F9))
-                LinhaInfo("Antes da última restauração", "Recuperar ›", Color(0xFF16284A)) {
+                HorizontalDivider(color = Neutro)
+                LinhaInfo("Antes da última restauração", "Recuperar ›", Destaque) {
                     fazer("Abrindo a cópia…") { previa = Backup.abrirCopiaAnterior(app) }
                 }
             }
@@ -215,16 +212,16 @@ fun TelaBackup(voltar: () -> Unit) {
             title = { Text("Restaurar este backup?", fontSize = 19.sp, fontWeight = FontWeight.Bold) },
             text = {
                 Column {
-                    Text(p.resumo.nome, fontSize = 13.sp, color = Color(0xFF334155))
+                    Text(p.resumo.nome, fontSize = 13.sp, color = Texto2)
                     Spacer(Modifier.height(12.dp))
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Fundo).padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        LinhaInfo("Contas", "${p.resumo.contas}", Color(0xFF334155))
+                        LinhaInfo("Contas", "${p.resumo.contas}", Texto2)
                         HorizontalDivider(color = Linha)
-                        LinhaInfo("Cobranças", "${p.resumo.cobrancas}", Color(0xFF334155))
+                        LinhaInfo("Cobranças", "${p.resumo.cobrancas}", Texto2)
                         HorizontalDivider(color = Linha)
-                        LinhaInfo("Comprovantes", "${p.resumo.comprovantes}", Color(0xFF334155))
+                        LinhaInfo("Comprovantes", "${p.resumo.comprovantes}", Texto2)
                         HorizontalDivider(color = Linha)
-                        LinhaInfo("Feito em", ddmmaaaa(Backup.diaDe(p.resumo.feitoEm)), Color(0xFF334155))
+                        LinhaInfo("Feito em", ddmmaaaa(Backup.diaDe(p.resumo.feitoEm)), Texto2)
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(
@@ -253,13 +250,13 @@ private fun diaCurto(dia: Long) = "${diaSemana(dia)}, ${ddmm(dia)}"
 @Composable
 private fun BotaoAlto(emoji: String, texto: String, cheio: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(if (cheio) Verde else Color.White)
+        modifier.clip(RoundedCornerShape(14.dp)).background(if (cheio) Verde else Superficie)
             .then(if (cheio) Modifier else Modifier.border(1.dp, Linha, RoundedCornerShape(14.dp)))
             .clickable(onClick = onClick).padding(vertical = 14.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(emoji, fontSize = 22.sp)
-        Text(texto, color = if (cheio) Color.White else Color(0xFF334155), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(texto, color = if (cheio) sobre(Verde) else Texto2, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -269,7 +266,7 @@ private fun LinhaInfo(rotulo: String, valor: String, cor: Color, onClick: (() ->
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(rotulo, fontSize = 13.sp, color = Color(0xFF334155))
+        Text(rotulo, fontSize = 13.sp, color = Texto2)
         Spacer(Modifier.width(12.dp))
         Text(valor, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = cor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }

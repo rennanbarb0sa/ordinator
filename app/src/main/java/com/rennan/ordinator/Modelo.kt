@@ -188,6 +188,9 @@ data class Fonte(
     }
 }
 
+/** Ajustes > Aparência. */
+enum class TemaApp(val rotulo: String) { CLARO("Claro"), ESCURO("Escuro"), SISTEMA("Igual ao celular") }
+
 data class Ajustes(
     val nome: String = "",
     val chavePix: String = "",
@@ -198,10 +201,16 @@ data class Ajustes(
     val bloqueio: Boolean = false,
     val avisoContas: Boolean = false,
     val fontes: List<Fonte> = Fonte.PADRAO,
+    val tema: TemaApp = TemaApp.SISTEMA,
+    val widgetValores: Boolean = false, // com o bloqueio ligado, o widget só mostra nomes e valores se isto for true
+    val salario: Salario = Salario(),
 ) {
+    val mostrarNoWidget get() = !bloqueio || widgetValores
+
     fun json() = JSONObject().put("nome", nome).put("chavePix", chavePix).put("horaAviso", horaAviso)
         .put("diasAntes", diasAntes).put("avisarNoDia", avisarNoDia).put("atualizarSozinho", atualizarSozinho).put("bloqueio", bloqueio)
         .put("avisoContas", avisoContas).put("fontes", JSONArray().apply { fontes.forEach { put(it.json()) } })
+        .put("tema", tema.name).put("widgetValores", widgetValores).put("salario", salario.json())
 
     companion object {
         fun de(o: JSONObject?) = if (o == null) Ajustes() else Ajustes(
@@ -214,6 +223,9 @@ data class Ajustes(
             bloqueio = o.optBoolean("bloqueio", false),
             avisoContas = o.optBoolean("avisoContas", false),
             fontes = o.optJSONArray("fontes")?.let { a -> (0 until a.length()).map { Fonte.de(a.getJSONObject(it)) } } ?: Fonte.PADRAO,
+            tema = runCatching { TemaApp.valueOf(o.optString("tema")) }.getOrDefault(TemaApp.SISTEMA),
+            widgetValores = o.optBoolean("widgetValores", false),
+            salario = Salario.de(o.optJSONObject("salario")),
         )
     }
 }

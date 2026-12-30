@@ -53,7 +53,7 @@ fun TelaCobrancas(abrir: (String) -> Unit, cobrar: (String) -> Unit, nova: () ->
                         emAberto.size.takeIf { it > 0 }?.let { "🟡 $it em aberto" },
                         quitados.size.takeIf { it > 0 }?.let { "✅ $it quitado${if (it > 1) "s" else ""}" },
                     ),
-                    Anil, AnilClaro,
+                    GrauCobrancas,
                 )
             }
             if (lista.isEmpty()) item { Vazio("🤝", "Ninguém te deve (ainda).\nToque no + para anotar quem te deve.") }
@@ -70,7 +70,7 @@ fun TelaCobrancas(abrir: (String) -> Unit, cobrar: (String) -> Unit, nova: () ->
         FloatingActionButton(
             onClick = nova,
             containerColor = Anil,
-            contentColor = Color.White,
+            contentColor = sobre(Anil),
             shape = RoundedCornerShape(18.dp),
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
         ) { Icon(Icons.Filled.Add, "Nova cobrança") }
@@ -137,11 +137,11 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
             Cartao {
                 Row {
                     Numero("Deve", dinheiro(c.falta), Texto, Modifier.weight(1f))
-                    Numero("Já pagou", dinheiro(c.pago), Color(0xFF15803D), Modifier.weight(1f))
+                    Numero("Já pagou", dinheiro(c.pago), VerdeOk, Modifier.weight(1f))
                     Numero(
                         if (c.quitada) "Situação" else "Atraso",
                         if (c.quitada) "Quitado" else if (atraso > 0) dias(atraso) else "em dia",
-                        if (atraso > 0 && !c.quitada) Color(0xFFB91C1C) else Texto,
+                        if (atraso > 0 && !c.quitada) VermelhoTexto else Texto,
                         Modifier.weight(1f),
                     )
                 }
@@ -155,7 +155,7 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
                         progress = { pagas.toFloat() / c.n },
                         modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(6.dp)),
                         color = Anil,
-                        trackColor = Color(0xFFE2E8F0),
+                        trackColor = Linha,
                         drawStopIndicator = {},
                     )
                     Spacer(Modifier.height(6.dp))
@@ -206,7 +206,7 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
                 }.sortedBy { it.first }
                 linhas.forEachIndexed { i, (dia, texto, comp) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(texto, fontSize = 13.sp, color = Color(0xFF334155), modifier = Modifier.weight(1f))
+                        Text(texto, fontSize = 13.sp, color = Texto2, modifier = Modifier.weight(1f))
                         if (comp.isNotBlank()) {
                             Text(
                                 "📎 ver", fontSize = 13.sp, color = Anil, fontWeight = FontWeight.Bold,
@@ -215,7 +215,7 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
                         }
                         Text(ddmm(dia), fontSize = 13.sp, color = TextoSuave)
                     }
-                    if (i < linhas.lastIndex) HorizontalDivider(color = Color(0xFFF1F5F9))
+                    if (i < linhas.lastIndex) HorizontalDivider(color = Neutro)
                 }
             }
 
@@ -252,7 +252,7 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
                         Spacer(Modifier.height(6.dp))
                         BotoesComprovante { comp = it }
                     } else {
-                        Text("📎 Comprovante anexado", color = Color(0xFF15803D), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("📎 Comprovante anexado", color = VerdeOk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             },
@@ -325,8 +325,8 @@ fun TelaCobrar(id: String, voltar: () -> Unit) {
                 minLines = 6,
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFDCF8C6),
-                    focusedContainerColor = Color(0xFFDCF8C6),
+                    unfocusedContainerColor = WhatsBalao,
+                    focusedContainerColor = WhatsBalao,
                     unfocusedBorderColor = Color.Transparent,
                 ),
             )
@@ -446,11 +446,11 @@ fun TelaNovaCobranca(id: String?, voltar: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Opcoes(listOf(0, 1, 3, 7), lembrar, { if (it == 0) "Não" else if (it == 1) "Todo dia" else "A cada $it" }, Anil) { lembrar = it }
             }
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFEEF2FF)).padding(12.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(12.dp)).background(AnilAviso).padding(12.dp)) {
                 Text(
                     if (vezes > 1) "🔔 No dia de cada parcela chega um aviso com o botão \"Cobrar no WhatsApp\", que abre a conversa com a mensagem pronta."
                     else "🔔 No dia combinado chega um aviso com o botão \"Cobrar no WhatsApp\", que abre a conversa com a mensagem pronta.",
-                    fontSize = 12.sp, color = Color(0xFF3730A3), lineHeight = 18.sp,
+                    fontSize = 12.sp, color = AnilTexto, lineHeight = 18.sp,
                 )
             }
             BotaoGrande(if (original == null) "Salvar" else "Salvar alterações", Anil) {

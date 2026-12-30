@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widgets: fixas (Claro/Escuro nos Ajustes) e as "w_", que seguem o celular (values-night) -->
+    <color name="claro_fundo">#FFFFFF</color>
+    <color name="escuro_fundo">#13213D</color>
+    <color name="w_fundo">@color/claro_fundo</color>
+    <color name="claro_texto">#0F172A</color>
+    <color name="escuro_texto">#E8EDF5</color>
+    <color name="w_texto">@color/claro_texto</color>
+    <color name="claro_suave">#64748B</color>
+    <color name="escuro_suave">#9FB0C7</color>
+    <color name="w_suave">@color/claro_suave</color>
+    <color name="claro_marca">#0F766E</color>
+    <color name="escuro_marca">#E7B84F</color>
+    <color name="w_marca">@color/claro_marca</color>
+</resources>

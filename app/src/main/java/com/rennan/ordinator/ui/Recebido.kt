@@ -70,9 +70,9 @@ fun FolhaFatura(uri: Uri, fechar: () -> Unit, novaConta: (String) -> Unit) {
             when {
                 resultado != null -> {
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFECFDF5))
-                            .border(1.dp, Color(0xFF86EFAC), RoundedCornerShape(14.dp)).padding(14.dp),
-                    ) { Text(resultado!!, fontWeight = FontWeight.Bold, color = Color(0xFF15803D), fontSize = 15.sp, lineHeight = 21.sp) }
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(OkFundo)
+                            .border(1.dp, OkBorda, RoundedCornerShape(14.dp)).padding(14.dp),
+                    ) { Text(resultado!!, fontWeight = FontWeight.Bold, color = VerdeOk, fontSize = 15.sp, lineHeight = 21.sp) }
                     Spacer(Modifier.height(12.dp))
                     BotaoGrande("Pronto", Verde, onClick = fechar)
                 }
@@ -91,7 +91,7 @@ fun FolhaFatura(uri: Uri, fechar: () -> Unit, novaConta: (String) -> Unit) {
                     if (contas.isEmpty()) Text("Nenhuma conta em aberto.", color = TextoSuave, fontSize = 13.sp)
                     contas.forEach { c ->
                         Row(
-                            Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
+                            Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(12.dp)).background(Superficie)
                                 .clickable {
                                     escopo.launch {
                                         val nome = Comprovantes.guardar(ctx, uri)
@@ -112,7 +112,7 @@ fun FolhaFatura(uri: Uri, fechar: () -> Unit, novaConta: (String) -> Unit) {
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(dinheiro(c.valor), fontWeight = FontWeight.Bold, color = Texto)
-                                if (c.valor in valoresLidos) Text("✓ mesmo valor", fontSize = 11.sp, color = Color(0xFF15803D), fontWeight = FontWeight.Bold)
+                                if (c.valor in valoresLidos) Text("✓ mesmo valor", fontSize = 11.sp, color = VerdeOk, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -124,7 +124,7 @@ fun FolhaFatura(uri: Uri, fechar: () -> Unit, novaConta: (String) -> Unit) {
                             val devido = p.aCobrar(h)
                             val valor = if (devido in valoresLidos) devido else valoresLidos.maxOrNull() ?: devido
                             Row(
-                                Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
+                                Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(12.dp)).background(Superficie)
                                     .clickable {
                                         escopo.launch {
                                             val nome = Comprovantes.guardar(ctx, uri)
@@ -145,7 +145,7 @@ fun FolhaFatura(uri: Uri, fechar: () -> Unit, novaConta: (String) -> Unit) {
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(dinheiro(valor), fontWeight = FontWeight.Bold, color = Texto)
-                                    if (devido in valoresLidos) Text("✓ mesmo valor", fontSize = 11.sp, color = Color(0xFF15803D), fontWeight = FontWeight.Bold)
+                                    if (devido in valoresLidos) Text("✓ mesmo valor", fontSize = 11.sp, color = VerdeOk, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -160,7 +160,7 @@ fun FolhaFatura(uri: Uri, fechar: () -> Unit, novaConta: (String) -> Unit) {
                     Text(
                         "Não achei o código de barras nem o Pix nesse arquivo. Tente o PDF original da fatura " +
                             "ou uma foto bem de perto do código.",
-                        color = Color(0xFFB45309), lineHeight = 20.sp,
+                        color = Laranja, lineHeight = 20.sp,
                     )
                     Spacer(Modifier.height(14.dp))
                     BotaoGrande("OK", Verde, onClick = fechar)
@@ -168,14 +168,14 @@ fun FolhaFatura(uri: Uri, fechar: () -> Unit, novaConta: (String) -> Unit) {
                 feita != null && !escolher -> {
                     val c = feita!!
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFECFDF5))
-                            .border(1.dp, Color(0xFF86EFAC), RoundedCornerShape(14.dp)).padding(14.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(OkFundo)
+                            .border(1.dp, OkBorda, RoundedCornerShape(14.dp)).padding(14.dp),
                     ) {
-                        Text("✓ ${c.nome} atualizada", fontWeight = FontWeight.Bold, color = Color(0xFF15803D), fontSize = 15.sp)
+                        Text("✓ ${c.nome} atualizada", fontWeight = FontWeight.Bold, color = VerdeOk, fontSize = 15.sp)
                         Spacer(Modifier.height(4.dp))
                         Text(
                             "${dinheiro(c.valor)} · vence ${ddmmaaaa(c.vencimento)}\nValor exato · código pronto para copiar e pagar",
-                            color = Color(0xFF166534), fontSize = 13.sp, lineHeight = 19.sp,
+                            color = VerdeOk, fontSize = 13.sp, lineHeight = 19.sp,
                         )
                     }
                     Spacer(Modifier.height(12.dp))
@@ -197,7 +197,7 @@ fun FolhaFatura(uri: Uri, fechar: () -> Unit, novaConta: (String) -> Unit) {
                         .sortedWith(compareBy<Conta>({ it.tipo == Tipo.UNICA }, { it.vencimento }))
                     contas.forEach { c ->
                         Row(
-                            Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
+                            Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(12.dp)).background(Superficie)
                                 .clickable {
                                     feita = Dados.aplicarFatura(c.id, b)
                                     escolher = false

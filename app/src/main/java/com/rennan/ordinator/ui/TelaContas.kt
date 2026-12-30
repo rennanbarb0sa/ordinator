@@ -5,16 +5,21 @@ import android.content.ClipboardManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -27,6 +32,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 @Composable
 fun TelaContas(abrirConta: String?, aoAbrirConta: () -> Unit, editar: (String?) -> Unit) {
@@ -35,14 +41,7 @@ fun TelaContas(abrirConta: String?, aoAbrirConta: () -> Unit, editar: (String?) 
     val ajustes by Dados.ajustes.collectAsState()
     val h = hoje()
     val mes = YearMonth.now()
-    val fimMes = mes.atEndOfMonth().toEpochDay()
-
-    val abertas = contas.filter { !it.paga }
-    val vencidas = abertas.filter { it.vencimento < h }.sortedBy { it.vencimento }
-    val proximas = abertas.filter { it.vencimento in h..(h + ajustes.diasAntes) }.sortedBy { it.vencimento }
-    val depois = abertas.filter { it.vencimento > h + ajustes.diasAntes }.sortedBy { it.vencimento }
-    val pagasMes = contas.filter { it.paga && YearMonth.from(LocalDate.ofEpochDay(it.pagaEm)) == mes }.sortedByDescending { it.pagaEm }
-    val faltaMes = abertas.filter { it.vencimento <= fimMes }.sumOf { it.valor }
+    val r = ResumoMes(contas, h, ajustes.diasAntes)
 
     var aberta by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(abrirConta) {
@@ -57,18 +56,19 @@ fun TelaContas(abrirConta: String?, aoAbrirConta: () -> Unit, editar: (String?) 
             item {
                 val nome = ajustes.nome.trim().substringBefore(' ')
                 Cabecalho(
-                    sub = mes.format(DateTimeFormatter.ofPattern("MMMM yyyy", BR)).replaceFirstChar { it.titlecase(BR) },
+                    sub = nomeDoMes(mes),
                     titulo = if (nome.isBlank()) "Minhas contas" else "Olá, $nome 👋",
                 )
                 CartaoTotal(
-                    "Falta pagar este mês", dinheiro(faltaMes),
+                    "Falta pagar este mês", dinheiro(r.falta),
                     listOfNotNull(
-                        vencidas.size.takeIf { it > 0 }?.let { "🔴 $it vencida${if (it > 1) "s" else ""}" },
-                        proximas.size.takeIf { it > 0 }?.let { "🟡 $it em ${ajustes.diasAntes} dias" },
-                        pagasMes.size.takeIf { it > 0 }?.let { "✅ $it paga${if (it > 1) "s" else ""}" },
+                        r.vencidas.size.takeIf { it > 0 }?.let { "🔴 $it vencida${if (it > 1) "s" else ""}" },
+                        r.proximas.size.takeIf { it > 0 }?.let { "🟡 $it em ${ajustes.diasAntes} dias" },
+                        r.pagas.size.takeIf { it > 0 }?.let { "✅ $it paga${if (it > 1) "s" else ""}" },
                     ),
-                    Verde, VerdeClaro,
+                    GrauContas, ValorTopo,
                 )
+                if (ajustes.salario.cadastrado) CartaoSalario(ajustes.salario, r)
             }
             if (contas.isEmpty()) item { Vazio("🧾", "Nenhuma conta ainda.\nToque no + para cadastrar a primeira.") }
 
@@ -77,16 +77,16 @@ fun TelaContas(abrirConta: String?, aoAbrirConta: () -> Unit, editar: (String?) 
                 item { Secao(titulo, extra) }
                 items(lista, key = { it.id }) { c -> LinhaConta(c, h, ajustes.diasAntes) { aberta = c.id } }
             }
-            secao("Vencidas", "avisando todo dia", vencidas)
-            secao("Próximos ${ajustes.diasAntes} dias", "", proximas)
-            secao("Mais adiante", "", depois)
-            secao("Pagas este mês", "", pagasMes)
+            secao("Vencidas", "avisando todo dia", r.vencidas)
+            secao("Próximos ${ajustes.diasAntes} dias", "", r.proximas)
+            secao("Mais adiante", "", r.depois)
+            secao("Pagas este mês", "", r.pagas)
         }
 
         FloatingActionButton(
             onClick = { editar(null) },
             containerColor = Verde,
-            contentColor = Color.White,
+            contentColor = sobre(Verde),
             shape = RoundedCornerShape(18.dp),
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
         ) { Icon(Icons.Filled.Add, "Nova conta") }
@@ -160,7 +160,7 @@ fun FolhaConta(c: Conta, fechar: () -> Unit, editar: () -> Unit) {
     }
 
     Folha(onDismissRequest = fechar, containerColor = Fundo) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(bottom = 28.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 4.dp).padding(bottom = 28.dp)) {
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icone(c.icone)
                 Spacer(Modifier.width(12.dp))
@@ -184,6 +184,9 @@ fun FolhaConta(c: Conta, fechar: () -> Unit, editar: () -> Unit) {
                 }
             }
 
+            val todas by Dados.contas.collectAsState()
+            quitacao(todas, c)?.let { CartaoQuitacao(it, c) }
+
             if (!c.paga && (c.estimado || c.tipo == Tipo.VARIAVEL)) {
                 Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
                     Campo("Valor deste mês", novoValor, { novoValor = it }, Modifier.weight(1f), KeyboardType.Decimal, dica = "0,00")
@@ -198,7 +201,7 @@ fun FolhaConta(c: Conta, fechar: () -> Unit, editar: () -> Unit) {
                         },
                         modifier = Modifier.height(56.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Verde),
+                        colors = ButtonDefaults.buttonColors(containerColor = Verde, contentColor = sobre(Verde)),
                     ) { Text("Salvar") }
                 }
             }
@@ -255,7 +258,7 @@ fun FolhaConta(c: Conta, fechar: () -> Unit, editar: () -> Unit) {
                     anteriores.forEach { a ->
                         val mes = LocalDate.ofEpochDay(a.vencimento).format(DateTimeFormatter.ofPattern("MMMM", BR)).replaceFirstChar { it.titlecase(BR) }
                         Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("$mes · ${dinheiro(a.valor)}", fontSize = 13.sp, color = Color(0xFF334155), modifier = Modifier.weight(1f))
+                            Text("$mes · ${dinheiro(a.valor)}", fontSize = 13.sp, color = Texto2, modifier = Modifier.weight(1f))
                             if (a.comprovante.isNotBlank()) {
                                 TextButton(onClick = { Comprovantes.ver(ctx, a.comprovante) }) { Text("📎 ver", color = Anil, fontWeight = FontWeight.Bold) }
                             } else {
@@ -311,4 +314,73 @@ fun FolhaConta(c: Conta, fechar: () -> Unit, editar: () -> Unit) {
             },
         )
     }
+}
+
+/** Financiamento: quanto falta, quando acaba e as próximas parcelas. */
+@Composable
+private fun CartaoQuitacao(q: Quitacao, c: Conta) {
+    var ver by remember(c.serie) { mutableStateOf(false) }
+    val ultima = q.ultima
+    if (ultima == null) {
+        Cartao { Text("🎉 Todas as ${q.total} parcelas pagas", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = VerdeOk) }
+        return
+    }
+    Cartao {
+        Row {
+            Column(Modifier.weight(1f)) {
+                Text("Falta para quitar", fontSize = 12.sp, color = TextoSuave)
+                Text(dinheiro(q.falta), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Texto)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("Última parcela", fontSize = 12.sp, color = TextoSuave)
+                Text(ddmmaaaa(ultima), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Texto)
+                val meses = ChronoUnit.MONTHS.between(LocalDate.now(), LocalDate.ofEpochDay(ultima))
+                val falta = ultima - hoje()
+                Text(
+                    when {
+                        meses >= 1 -> "daqui a $meses ${if (meses == 1L) "mês" else "meses"}"
+                        falta > 0 -> "daqui a ${dias(falta)}"
+                        falta == 0L -> "hoje"
+                        else -> "atrasada"
+                    },
+                    fontSize = 12.sp, color = TextoSuave,
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(6.dp)).background(Linha)) {
+            Box(Modifier.fillMaxWidth((q.pagas.toFloat() / q.total).coerceIn(0f, 1f)).fillMaxHeight().background(Verde))
+        }
+        Spacer(Modifier.height(7.dp))
+        Row {
+            Text("${q.pagas} de ${q.total} pagas", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Texto, modifier = Modifier.weight(1f))
+            val n = q.restantes.size
+            Text("falta${if (n > 1) "m" else ""} $n" + if (!c.paga) " (com esta)" else "", fontSize = 13.sp, color = TextoSuave)
+        }
+    }
+    Cartao {
+        Text("Próximas parcelas", fontSize = 12.sp, color = TextoSuave, fontWeight = FontWeight.SemiBold)
+        val lista = if (ver || q.restantes.size <= 4) q.restantes else q.restantes.take(3)
+        lista.forEachIndexed { i, p ->
+            if (i > 0) HorizontalDivider(color = Neutro)
+            Row(Modifier.fillMaxWidth().padding(vertical = 9.dp)) {
+                Text("${p.parcela}/${p.totalParcelas} · ${ddmmaaaa(p.vencimento)}", fontSize = 14.sp, color = Texto, modifier = Modifier.weight(1f))
+                Text(dinheiro(p.valor), fontSize = 14.sp, color = Texto)
+            }
+        }
+        if (q.restantes.size > 4) {
+            HorizontalDivider(color = Neutro)
+            Row(Modifier.fillMaxWidth().clickable { ver = !ver }.padding(vertical = 9.dp)) {
+                Text(
+                    if (ver) "" else "mais ${q.restantes.size - 3}, até ${ddmmaaaa(ultima)}",
+                    fontSize = 14.sp, color = TextoSuave, modifier = Modifier.weight(1f),
+                )
+                Text(if (ver) "ver menos" else "ver todas ›", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Verde)
+            }
+        }
+    }
+    Text(
+        "É a soma das parcelas. Para quitar antes, peça o valor com desconto ao banco.",
+        fontSize = 12.sp, color = TextoSuave, lineHeight = 17.sp, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp),
+    )
 }
