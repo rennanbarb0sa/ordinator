@@ -12,6 +12,11 @@ jobs:
   emulador:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Um emulador por grupo de testes, ao mesmo tempo.
+    strategy:
+      fail-fast: false
+      matrix:
+        teste: [BackupTest, TelaTest, NovidadesTest]
     steps:
       - uses: actions/checkout@v4
 
@@ -41,10 +46,10 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash .github/testar.sh
+          script: bash .github/testar.sh ${{ matrix.teste }}
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: capturas
+          name: capturas-${{ matrix.teste }}
           path: capturas
