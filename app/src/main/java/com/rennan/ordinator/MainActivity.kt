@@ -198,6 +198,17 @@ private fun App(pedido: MutableState<Intent?>, travado: Boolean) {
 
     LaunchedEffect(Unit) { if (Dados.ajustes.value.atualizarSozinho) atualizacao = Atualizador.verificar() }
 
+    // Dados recuperados de uma cópia de segurança (ou ilegíveis): avisa uma vez.
+    var avisoDados by remember { mutableStateOf(Dados.aviso) }
+    avisoDados?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { avisoDados = null; Dados.aviso = null },
+            title = { Text("Seus dados") },
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = { avisoDados = null; Dados.aviso = null }) { Text("Entendi") } },
+        )
+    }
+
     BackHandler(enabled = pilha.isNotEmpty()) { pilha.removeAt(pilha.lastIndex) }
     val voltar: () -> Unit = { if (pilha.isNotEmpty()) pilha.removeAt(pilha.lastIndex) }
 

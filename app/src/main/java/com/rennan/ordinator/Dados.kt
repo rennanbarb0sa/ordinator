@@ -28,20 +28,54 @@ object Dados {
     private val _ajustes = MutableStateFlow(Ajustes())
     val ajustes: StateFlow<Ajustes> = _ajustes
 
+    /** Versão do formato do arquivo; sobe quando o formato muda (para migrar em vez de falhar). */
+    private const val VERSAO = 1
+
+    /** Cópias diárias da última versão boa: dados.1.json (mais nova) a dados.3.json. */
+    private const val COPIAS = 3
+
+    /** Mensagem para mostrar uma vez ao abrir (ex.: dados recuperados de uma cópia). */
+    @Volatile var aviso: String? = null
+
+    private fun copia(n: Int) = File(arquivo!!.parentFile, "dados.$n.json")
+
+    /** Lê um arquivo de dados para memória. Lança exceção se estiver ilegível (nada é alterado). */
+    private fun carregar(f: File) {
+        val o = JSONObject(f.readText())
+        val c = o.optJSONArray("contas") ?: JSONArray()
+        val p = o.optJSONArray("cobrancas") ?: JSONArray()
+        val contas = (0 until c.length()).map { Conta.de(c.getJSONObject(it)) }
+        val cobrancas = (0 until p.length()).map { Cobranca.de(p.getJSONObject(it)) }
+        val ajustes = Ajustes.de(o.optJSONObject("ajustes"))
+        // Só troca o que está em memória depois de ler tudo sem erro.
+        _contas.value = contas
+        _cobrancas.value = cobrancas
+        _ajustes.value = ajustes
+    }
+
     @Synchronized
     fun iniciar(ctx: Context) {
         if (arquivo != null) return
         val f = File(ctx.applicationContext.filesDir, "dados.json")
         arquivo = f
         if (f.exists()) {
-            runCatching {
-                val o = JSONObject(f.readText())
-                val c = o.optJSONArray("contas") ?: JSONArray()
-                val p = o.optJSONArray("cobrancas") ?: JSONArray()
-                _contas.value = (0 until c.length()).map { Conta.de(c.getJSONObject(it)) }
-                _cobrancas.value = (0 until p.length()).map { Cobranca.de(p.getJSONObject(it)) }
-                _ajustes.value = Ajustes.de(o.optJSONObject("ajustes"))
-            }.onFailure { Log.e("Ordinator", "Falha ao ler dados", it) }
+            val ok = runCatching { carregar(f) }.onFailure { Log.e("Ordinator", "Falha ao ler dados", it) }.isSuccess
+            if (!ok) {
+                // NUNCA gravar por cima de um arquivo que não deu para ler: guarda ele à parte
+                // e tenta as cópias de segurança, da mais nova para a mais antiga.
+                val guardado = File(f.parentFile, "dados.ilegivel.${System.currentTimeMillis()}.json")
+                f.renameTo(guardado)
+                val boa = (1..COPIAS).map { copia(it) }.firstOrNull { c ->
+                    c.exists() && runCatching { carregar(c) }.isSuccess
+                }
+                aviso = if (boa != null) {
+                    val dia = java.text.SimpleDateFormat("dd/MM 'às' HH:mm", BR).format(java.util.Date(boa.lastModified()))
+                    "Não consegui ler seus dados e recuperei a cópia de segurança de $dia. O arquivo com problema foi guardado à parte."
+                } else {
+                    "Não consegui ler seus dados e não havia cópia de segurança. O arquivo com problema foi guardado à parte, nada foi apagado."
+                }
+                if (boa != null) salvar()
+            }
         }
         atualizarRecorrentes()
     }
@@ -50,14 +84,30 @@ object Dados {
     private fun salvar() {
         val f = arquivo ?: return
         val o = JSONObject()
+            .put("versao", VERSAO)
             .put("contas", JSONArray().apply { _contas.value.forEach { put(it.json()) } })
             .put("cobrancas", JSONArray().apply { _cobrancas.value.forEach { put(it.json()) } })
             .put("ajustes", _ajustes.value.json())
+        val texto = o.toString()
+        // Uma vez por dia, antes de gravar, guarda a versão atual como cópia de segurança (até 3 dias).
+        runCatching {
+            if (f.exists()) {
+                val c1 = copia(1)
+                val hojeMs = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                if (!c1.exists() || c1.lastModified() < hojeMs) {
+                    for (n in COPIAS downTo 2) {
+                        val de = copia(n - 1)
+                        if (de.exists()) de.copyTo(copia(n), overwrite = true).setLastModified(de.lastModified())
+                    }
+                    f.copyTo(c1, overwrite = true)
+                }
+            }
+        }.onFailure { Log.e("Ordinator", "Falha ao fazer cópia de segurança", it) }
         // Grava num temporário e troca: se o celular desligar no meio, o arquivo antigo continua inteiro.
         val tmp = File(f.parentFile, "dados.tmp")
-        tmp.writeText(o.toString())
+        tmp.writeText(texto)
         if (!tmp.renameTo(f)) {
-            f.writeText(o.toString())
+            f.writeText(texto)
             tmp.delete()
         }
     }
