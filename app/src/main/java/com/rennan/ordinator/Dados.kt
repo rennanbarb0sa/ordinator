@@ -10,6 +10,13 @@ import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
 
+/** Tudo o que o dados.json guarda. */
+data class Conteudo(val contas: List<Conta>, val cobrancas: List<Cobranca>, val ajustes: Ajustes) {
+    /** Nomes dos arquivos de comprovante usados pelas contas e pelos pagamentos. */
+    fun comprovantes(): Set<String> =
+        (contas.map { it.comprovante } + cobrancas.flatMap { c -> c.pagamentos.map { it.comprovante } }).filter { it.isNotBlank() }.toSet()
+}
+
 /**
  * Tudo fica salvo só no celular, num arquivo do próprio app (dados.json).
  * Nada vai para a internet.
@@ -39,18 +46,52 @@ object Dados {
 
     private fun copia(n: Int) = File(arquivo!!.parentFile, "dados.$n.json")
 
-    /** Lê um arquivo de dados para memória. Lança exceção se estiver ilegível (nada é alterado). */
-    private fun carregar(f: File) {
-        val o = JSONObject(f.readText())
+    /** Interpreta o texto do dados.json. Lança exceção se estiver ilegível. */
+    fun ler(texto: String): Conteudo {
+        val o = JSONObject(texto)
         val c = o.optJSONArray("contas") ?: JSONArray()
         val p = o.optJSONArray("cobrancas") ?: JSONArray()
-        val contas = (0 until c.length()).map { Conta.de(c.getJSONObject(it)) }
-        val cobrancas = (0 until p.length()).map { Cobranca.de(p.getJSONObject(it)) }
-        val ajustes = Ajustes.de(o.optJSONObject("ajustes"))
-        // Só troca o que está em memória depois de ler tudo sem erro.
-        _contas.value = contas
-        _cobrancas.value = cobrancas
-        _ajustes.value = ajustes
+        return Conteudo(
+            contas = (0 until c.length()).map { Conta.de(c.getJSONObject(it)) },
+            cobrancas = (0 until p.length()).map { Cobranca.de(p.getJSONObject(it)) },
+            ajustes = Ajustes.de(o.optJSONObject("ajustes")),
+        )
+    }
+
+    private fun usar(d: Conteudo) {
+        _contas.value = d.contas
+        _cobrancas.value = d.cobrancas
+        _ajustes.value = d.ajustes
+    }
+
+    /** Lê um arquivo de dados para memória. Só troca o que está em memória depois de ler tudo sem erro. */
+    private fun carregar(f: File) = usar(ler(f.readText()))
+
+    /** O conteúdo atual, no formato do dados.json (para o backup). */
+    @Synchronized
+    fun exportar(): String = JSONObject()
+        .put("versao", VERSAO)
+        .put("contas", JSONArray().apply { _contas.value.forEach { put(it.json()) } })
+        .put("cobrancas", JSONArray().apply { _cobrancas.value.forEach { put(it.json()) } })
+        .put("ajustes", _ajustes.value.json())
+        .toString()
+
+    /** Nenhuma conta nem cobrança cadastrada. */
+    fun vazio() = _contas.value.isEmpty() && _cobrancas.value.isEmpty()
+
+    /** Troca tudo pelo conteúdo de um backup. O bloqueio com digital continua como está neste celular. */
+    @Synchronized
+    fun substituir(d: Conteudo) {
+        val antes = Conteudo(_contas.value, _cobrancas.value, _ajustes.value)
+        usar(d.copy(ajustes = d.ajustes.copy(bloqueio = antes.ajustes.bloqueio)))
+        try {
+            salvar()
+        } catch (e: Exception) {
+            usar(antes)
+            throw e
+        }
+        serieAlvo = null
+        atualizarRecorrentes()
     }
 
     @Synchronized
@@ -83,12 +124,7 @@ object Dados {
     @Synchronized
     private fun salvar() {
         val f = arquivo ?: return
-        val o = JSONObject()
-            .put("versao", VERSAO)
-            .put("contas", JSONArray().apply { _contas.value.forEach { put(it.json()) } })
-            .put("cobrancas", JSONArray().apply { _cobrancas.value.forEach { put(it.json()) } })
-            .put("ajustes", _ajustes.value.json())
-        val texto = o.toString()
+        val texto = exportar()
         // Uma vez por dia, antes de gravar, guarda a versão atual como cópia de segurança (até 3 dias).
         runCatching {
             if (f.exists()) {

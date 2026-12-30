@@ -240,7 +240,7 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
     if (pagar) {
         var valor by remember { mutableStateOf(valorCampo(c.aCobrar(hoje()))) }
         var comp by remember { mutableStateOf("") }
-        AlertDialog(
+        Dialogo(
             onDismissRequest = { if (comp.isNotBlank()) Comprovantes.apagar(ctx, comp); pagar = false },
             title = { Text("Quanto ${c.primeiroNome} pagou?") },
             text = {
@@ -270,7 +270,7 @@ fun TelaPessoa(id: String, voltar: () -> Unit, cobrar: () -> Unit, editar: () ->
         )
     }
     if (apagar) {
-        AlertDialog(
+        Dialogo(
             onDismissRequest = { apagar = false },
             title = { Text("Apagar ${c.nome}?") },
             text = { Text("O histórico some junto. Não dá para desfazer.") },

@@ -63,7 +63,7 @@ data class Conta(
             estimado = o.optBoolean("estimado"),
             adiadoAte = o.optLong("adiadoAte"),
             oculta = o.optBoolean("oculta"),
-            comprovante = o.optString("comprovante"),
+            comprovante = o.optString("comprovante").takeIf { Comprovantes.nomeValido(it) } ?: "",
         )
     }
 }
@@ -152,7 +152,7 @@ data class Cobranca(
                 lembrarCada = o.optInt("lembrarCada", 3),
                 criadaEm = o.optLong("criadaEm"),
                 parcelas = o.optInt("parcelas", 1),
-                pagamentos = (0 until pg.length()).map { pg.getJSONObject(it).let { p -> Pagamento(p.optLong("valor"), p.optLong("dia"), p.optString("comprovante")) } },
+                pagamentos = (0 until pg.length()).map { pg.getJSONObject(it).let { p -> Pagamento(p.optLong("valor"), p.optLong("dia"), p.optString("comprovante").takeIf { Comprovantes.nomeValido(it) } ?: "") } },
                 eventos = (0 until ev.length()).map { ev.getJSONObject(it).let { e -> Evento(e.optLong("dia"), e.optString("texto")) } },
             )
         }

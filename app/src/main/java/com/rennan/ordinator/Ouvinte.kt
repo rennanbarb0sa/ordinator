@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -61,19 +60,13 @@ class Ouvinte : NotificationListenerService() {
                 .putExtra(EXTRA_FONTE, f.nome),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val b = NotificationCompat.Builder(this, Avisos.CANAL_CONTAS)
-            .setSmallIcon(R.drawable.ic_notificacao)
-            .setContentTitle("${f.icone} Chegou sua ${nomeConta.replaceFirstChar { it.lowercase(BR) }} nova")
-            .setContentText(corpo)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(corpo))
-            .setContentIntent(atualizar)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-        if (abrirOriginal != null) b.addAction(0, "Abrir e-mail", abrirOriginal)
-        b.addAction(0, "Atualizar conta", atualizar)
-        try {
-            NotificationManagerCompat.from(this).notify(n, b.build())
-        } catch (_: SecurityException) {
+        Avisos.publicar(
+            this, n, Avisos.CANAL_CONTAS,
+            "${f.icone} Chegou sua ${nomeConta.replaceFirstChar { it.lowercase(BR) }} nova", corpo,
+            "📄 Chegou uma conta nova", atualizar,
+        ) {
+            if (abrirOriginal != null) addAction(0, "Abrir e-mail", abrirOriginal)
+            addAction(0, "Atualizar conta", atualizar)
         }
     }
 

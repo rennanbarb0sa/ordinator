@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -41,6 +42,10 @@ object Avisos {
     const val EXTRA_COBRAR = "cobrar"
     const val EXTRA_PESSOA = "pessoa"
     const val EXTRA_ATUALIZAR = "atualizar"
+    const val EXTRA_PAGAR = "pagar"
+    const val EXTRA_ADIAR = "adiar"
+    const val EXTRA_BACKUP = "backup"
+    const val CANAL_BACKUP = "backup"
 
     fun criarCanais(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -55,6 +60,10 @@ object Avisos {
         nm.createNotificationChannel(
             NotificationChannel(CANAL_ATUALIZACAO, "Atualizações", NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = "Versão nova do Ordinator disponível" },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CANAL_BACKUP, "Backup", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Quando o backup automático não consegue gravar" },
         )
     }
 
@@ -72,6 +81,72 @@ object Avisos {
             NotificationManagerCompat.from(ctx).notify(7, b.build())
         } catch (_: SecurityException) {
         }
+    }
+
+    /** Backup automático da semana; se não conseguir gravar, avisa. */
+    suspend fun backupSemanal(ctx: Context) {
+        if (Backup.executarAuto(ctx) || !podeNotificar(ctx)) return
+        val b = NotificationCompat.Builder(ctx, CANAL_BACKUP)
+            .setSmallIcon(R.drawable.ic_notificacao)
+            .setContentTitle("O backup automático não foi feito")
+            .setContentText("Toque para escolher de novo onde guardar")
+            .setContentIntent(abrirApp(ctx, 8) { putExtra(EXTRA_BACKUP, true) })
+            .setAutoCancel(true)
+        try {
+            NotificationManagerCompat.from(ctx).notify(8, b.build())
+        } catch (_: SecurityException) {
+        }
+    }
+
+    /** O celular está configurado para esconder o conteúdo das notificações na tela travada? */
+    private fun celularEscondeConteudo(ctx: Context) = runCatching {
+        Settings.Secure.getInt(ctx.contentResolver, "lock_screen_allow_private_notifications") == 0
+    }.getOrDefault(false)
+
+    /**
+     * Mostra um aviso. Com o bloqueio ligado, a tela travada recebe só a versão discreta (sem nome nem valor).
+     * O Android só troca pela discreta se o celular estiver configurado para esconder conteúdo; se não estiver
+     * (ou não der para saber), sai só a discreta, para nome e valor nunca aparecerem na tela travada.
+     */
+    fun publicar(
+        ctx: Context, n: Int, canal: String, titulo: String, corpo: String, discreto: String,
+        abrir: PendingIntent, acoes: NotificationCompat.Builder.() -> Unit,
+    ): Boolean {
+        fun base(t: String, c: String) = NotificationCompat.Builder(ctx, canal)
+            .setSmallIcon(R.drawable.ic_notificacao)
+            .setContentTitle(t)
+            .setContentText(c)
+            .setContentIntent(abrir)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+
+        val completa = base(titulo, corpo).setStyle(NotificationCompat.BigTextStyle().bigText(corpo)).apply(acoes)
+        val aviso = if (Dados.ajustes.value.bloqueio) {
+            val discreta = base(discreto, "Toque para ver (pede a digital)").addAction(0, "Abrir", abrir)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build()
+            if (celularEscondeConteudo(ctx)) {
+                completa.setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(discreta).build()
+            } else {
+                discreta
+            }
+        } else {
+            completa.build()
+        }
+        return try {
+            NotificationManagerCompat.from(ctx).notify(n, aviso)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    fun limpar(ctx: Context) = NotificationManagerCompat.from(ctx).cancelAll()
+
+    /** O bloqueio foi ligado ou desligado: refaz os avisos que estão na tela com a privacidade nova. */
+    fun refazer(ctx: Context) {
+        val ativos = ctx.getSystemService(NotificationManager::class.java).activeNotifications.map { it.id }.toSet()
+        limpar(ctx)
+        if (ativos.isNotEmpty()) verificar(ctx, ativos)
     }
 
     /** Agenda o próximo aviso diário. */
@@ -109,12 +184,11 @@ object Avisos {
 
     fun numero(id: String) = id.hashCode() and 0x0FFFFFFF
 
-    /** Confere tudo e mostra os avisos de hoje. Retorna quantos avisos saíram. */
-    fun verificar(ctx: Context): Int {
+    /** Confere tudo e mostra os avisos de hoje (ou só os de [somente]). Retorna quantos avisos saíram. */
+    fun verificar(ctx: Context, somente: Set<Int>? = null): Int {
         Dados.iniciar(ctx)
         Dados.atualizarRecorrentes()
         if (!podeNotificar(ctx)) return 0
-        val nm = NotificationManagerCompat.from(ctx)
         val a = Dados.ajustes.value
         val h = hoje()
         var total = 0
@@ -122,31 +196,34 @@ object Avisos {
         for (c in Dados.visiveis(Dados.contas.value)) {
             if (c.paga || c.adiadoAte > h) continue
             val falta = c.vencimento - h
-            val (titulo, texto) = when {
-                falta < 0 -> "⚠️ ${c.nome} está atrasada" to "${dinheiro(c.valor)} · venceu há ${dias(-falta)}"
-                falta == 0L && a.avisarNoDia -> "📅 ${c.nome} vence hoje" to dinheiro(c.valor)
-                falta == a.diasAntes.toLong() -> "📅 ${c.nome} vence em ${dias(falta)}" to
-                    "${dinheiro(c.valor)} · ${diaSemana(c.vencimento)}, ${ddmm(c.vencimento)}"
+            val (titulo, texto, discreto) = when {
+                falta < 0 -> Triple("⚠️ ${c.nome} está atrasada", "${dinheiro(c.valor)} · venceu há ${dias(-falta)}", "⚠️ 1 conta atrasada")
+                falta == 0L && a.avisarNoDia -> Triple("📅 ${c.nome} vence hoje", dinheiro(c.valor), "📅 1 conta vence hoje")
+                falta == a.diasAntes.toLong() -> Triple(
+                    "📅 ${c.nome} vence em ${dias(falta)}",
+                    "${dinheiro(c.valor)} · ${diaSemana(c.vencimento)}, ${ddmm(c.vencimento)}",
+                    "📅 1 conta vence em ${dias(falta)}",
+                )
                 else -> continue
             }
             val n = numero(c.id)
             val corpo = if (c.estimado) "$texto · valor estimado, toque para atualizar" else texto
-            val b = NotificationCompat.Builder(ctx, CANAL_CONTAS)
-                .setSmallIcon(R.drawable.ic_notificacao)
-                .setContentTitle(titulo)
-                .setContentText(corpo)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(corpo))
-                .setContentIntent(abrirApp(ctx, n) { putExtra(EXTRA_ID, c.id) })
-                .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-            if (c.codigo.isNotBlank()) b.addAction(0, "Copiar código", acao(ctx, COPIAR, c.id, n + 1))
-            b.addAction(0, "Já paguei", acao(ctx, PAGUEI, c.id, n + 2))
-            b.addAction(0, "Adiar 1 dia", acao(ctx, ADIAR, c.id, n + 3))
-            try {
-                nm.notify(n, b.build())
-                total++
-            } catch (_: SecurityException) {
+            if (somente != null && n !in somente) continue
+            val saiu = publicar(
+                ctx, n, CANAL_CONTAS, titulo, corpo, discreto,
+                abrirApp(ctx, n) { putExtra(EXTRA_ID, c.id) },
+            ) {
+                if (c.codigo.isNotBlank()) addAction(0, "Copiar código", acao(ctx, COPIAR, c.id, n + 1))
+                if (a.bloqueio) {
+                    // Com o bloqueio ligado, mexer na conta passa pela digital: os botões abrem o app.
+                    addAction(0, "Já paguei", abrirApp(ctx, n + 2) { putExtra(EXTRA_PAGAR, c.id) })
+                    addAction(0, "Adiar 1 dia", abrirApp(ctx, n + 3) { putExtra(EXTRA_ADIAR, c.id) })
+                } else {
+                    addAction(0, "Já paguei", acao(ctx, PAGUEI, c.id, n + 2))
+                    addAction(0, "Adiar 1 dia", acao(ctx, ADIAR, c.id, n + 3))
+                }
             }
+            if (saiu) total++
         }
 
         for (p in Dados.cobrancas.value) {
@@ -155,27 +232,27 @@ object Avisos {
             // Alguma parcela em aberto vence hoje?
             val venceHoje = (0 until p.n).any { p.vencDaParcela(it) == h && !p.parcelaPaga(it) }
             val parcela = p.rotuloParcela(h).let { if (it.isEmpty()) "" else " · $it" }
-            val (titulo, texto) = when {
+            val (titulo, texto, discreto) = when {
                 atraso > 0 && p.lembrarCada > 0 && atraso % p.lembrarCada == 0L ->
-                    "🤝 ${p.primeiroNome} está atrasado há ${dias(atraso)}" to "${dinheiro(p.aCobrar(h))}$parcela · era para ${ddmm(p.vencAtual)}"
-                venceHoje || atraso == 0L -> "🤝 Hoje é o dia de cobrar ${p.primeiroNome}" to
-                    "${dinheiro(p.aCobrar(h))}$parcela${p.descricao.let { if (it.isBlank()) "" else " · $it" }}"
+                    Triple(
+                        "🤝 ${p.primeiroNome} está atrasado há ${dias(atraso)}",
+                        "${dinheiro(p.aCobrar(h))}$parcela · era para ${ddmm(p.vencAtual)}",
+                        "🤝 1 cobrança atrasada",
+                    )
+                venceHoje || atraso == 0L -> Triple(
+                    "🤝 Hoje é o dia de cobrar ${p.primeiroNome}",
+                    "${dinheiro(p.aCobrar(h))}$parcela${p.descricao.let { if (it.isBlank()) "" else " · $it" }}",
+                    "🤝 1 cobrança para hoje",
+                )
                 else -> continue
             }
             val n = numero(p.id)
-            val b = NotificationCompat.Builder(ctx, CANAL_COBRANCAS)
-                .setSmallIcon(R.drawable.ic_notificacao)
-                .setContentTitle(titulo)
-                .setContentText(texto)
-                .setContentIntent(abrirApp(ctx, n) { putExtra(EXTRA_PESSOA, p.id) })
-                .addAction(0, "Cobrar no WhatsApp", abrirApp(ctx, n + 1) { putExtra(EXTRA_COBRAR, p.id) })
-                .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-            try {
-                nm.notify(n, b.build())
-                total++
-            } catch (_: SecurityException) {
-            }
+            if (somente != null && n !in somente) continue
+            val saiu = publicar(
+                ctx, n, CANAL_COBRANCAS, titulo, texto, discreto,
+                abrirApp(ctx, n) { putExtra(EXTRA_PESSOA, p.id) },
+            ) { addAction(0, "Cobrar no WhatsApp", abrirApp(ctx, n + 1) { putExtra(EXTRA_COBRAR, p.id) }) }
+            if (saiu) total++
         }
         return total
     }
@@ -189,10 +266,11 @@ class AvisoReceiver : BroadcastReceiver() {
             Avisos.DISPARAR -> {
                 Avisos.verificar(ctx)
                 Avisos.agendar(ctx)
-                // Procura atualização em segundo plano (precisa de internet, então não trava o aviso).
+                // Backup da semana e procura de atualização em segundo plano (precisa de internet, então não trava o aviso).
                 val pendente = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
+                        Avisos.backupSemanal(ctx)
                         Avisos.procurarAtualizacao(ctx)
                     } finally {
                         pendente.finish()

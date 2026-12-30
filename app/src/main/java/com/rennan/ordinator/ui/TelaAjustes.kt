@@ -21,7 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun TelaAjustes(aoAchar: (VersaoNova) -> Unit) {
+fun TelaAjustes(aoAchar: (VersaoNova) -> Unit, abrirBackup: () -> Unit) {
     val ctx = LocalContext.current
     val escopo = rememberCoroutineScope()
     val a by Dados.ajustes.collectAsState()
@@ -50,7 +50,8 @@ fun TelaAjustes(aoAchar: (VersaoNova) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text("Bloqueio com digital", fontSize = 15.sp, color = Texto)
                     Text(
-                        "Pede digital, rosto ou o PIN do celular para abrir. Some da tela de apps recentes.",
+                        "Pede digital, rosto ou o PIN do celular para abrir. Some da tela de apps recentes, " +
+                            "e os avisos na tela travada saem sem nome nem valor.",
                         fontSize = 12.sp, color = TextoSuave,
                     )
                 }
@@ -67,11 +68,33 @@ fun TelaAjustes(aoAchar: (VersaoNova) -> Unit) {
                             if (ok) {
                                 Dados.salvarAjustes(Dados.ajustes.value.copy(bloqueio = ligar))
                                 act.aplicarPrivacidade(ligar)
+                                Avisos.refazer(ctx)
                             }
                         }
                     },
                     colors = SwitchDefaults.colors(checkedTrackColor = Verde),
                 )
+            }
+        }
+
+        Secao("Backup")
+        Cartao(Modifier.clickable(onClick = abrirBackup)) {
+            val auto by remember { Backup.auto(ctx) }.collectAsState()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Exportar, importar e backup automático", fontSize = 15.sp, color = Texto)
+                    val e = auto ?: EstadoAuto()
+                    Text(
+                        when {
+                            e.ligado && e.erro.isNotBlank() -> "⚠ O último backup automático falhou"
+                            e.ligado && e.ultimo > 0 -> "✓ Último backup automático: ${ddmm(Backup.diaDe(e.ultimo))}"
+                            e.ligado -> "Backup automático ligado"
+                            else -> "Backup automático desligado"
+                        },
+                        fontSize = 12.sp, color = if (e.ligado && e.erro.isNotBlank()) Color(0xFFB45309) else TextoSuave,
+                    )
+                }
+                Text("›", fontSize = 22.sp, color = TextoSuave)
             }
         }
 
@@ -231,7 +254,7 @@ private fun ContasQueChegam(a: Ajustes) {
 
     editando?.let { f ->
         val series = Dados.series()
-        AlertDialog(
+        Dialogo(
             onDismissRequest = { editando = null },
             title = { Text("${f.icone} ${f.nome}") },
             text = {
@@ -271,7 +294,7 @@ private fun ContasQueChegam(a: Ajustes) {
     if (nova) {
         var nome by remember { mutableStateOf("") }
         var palavra by remember { mutableStateOf("") }
-        AlertDialog(
+        Dialogo(
             onDismissRequest = { nova = false },
             title = { Text("Adicionar empresa") },
             text = {

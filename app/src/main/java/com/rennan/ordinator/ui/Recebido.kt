@@ -63,7 +63,7 @@ fun FolhaFatura(uri: Uri, fechar: () -> Unit, novaConta: (String) -> Unit) {
         }
     }
 
-    ModalBottomSheet(onDismissRequest = fechar, containerColor = Fundo) {
+    Folha(onDismissRequest = fechar, containerColor = Fundo) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState())) {
             Text(if (comprovante) "Comprovante recebido" else "Fatura recebida", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Texto)
             Spacer(Modifier.height(12.dp))
