@@ -48,3 +48,10 @@ jobs:
         with:
           name: capturas
           path: capturas
+
+      # Temporário: capturas no log.
+      - if: always()
+        run: |
+          sudo apt-get install -y -q imagemagick >/dev/null
+          for f in capturas/*.png; do convert "$f" -resize 432x -quality 60 /tmp/x.jpg; echo "FOTO $(basename $f) $(base64 -w0 /tmp/x.jpg)"; done
+          tail -c 15000 capturas/log.txt

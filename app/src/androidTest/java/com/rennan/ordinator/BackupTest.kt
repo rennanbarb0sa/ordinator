@@ -84,15 +84,22 @@ class BackupTest {
     }
 
     @Test
-    fun naoEscreveForaDaPasta() = runBlocking {
+    fun naoEscreveForaDaPasta() {
+        // O próprio Android recusa um zip com "../" no nome; o app trata como arquivo ruim.
+        zip(
+            "manifesto.json" to """{"app":"ordinator","formato":1}""",
+            "dados.json" to "{}",
+            "comprovantes/../../invadido.jpg" to "x",
+        )
+        falha { Backup.abrir(ctx, Uri.fromFile(arquivo)) }
         zip(
             "manifesto.json" to """{"app":"ordinator","formato":1}""",
             "dados.json" to """{"contas":[{"id":"a","nome":"A","comprovante":"../dados.json"}]}""",
-            "comprovantes/../../invadido.jpg" to "x",
+            "comprovantes/pasta/invadido.jpg" to "x",
         )
-        val p = Backup.abrir(ctx, Uri.fromFile(arquivo))
+        val p = runBlocking { Backup.abrir(ctx, Uri.fromFile(arquivo)) }
         assertEquals(0, p.resumo.comprovantes)
-        Backup.restaurar(ctx, p)
+        runBlocking { Backup.restaurar(ctx, p) }
         assertEquals("", Dados.contas.value.first().comprovante)
         assertFalse(File(ctx.filesDir, "invadido.jpg").exists())
         assertFalse(File(ctx.filesDir.parentFile, "invadido.jpg").exists())

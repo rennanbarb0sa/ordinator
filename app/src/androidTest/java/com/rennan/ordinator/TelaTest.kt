@@ -33,7 +33,7 @@ class TelaTest {
     }
 
     private fun achar(s: BySelector, ms: Long = 15_000): UiObject2 = dev.wait(Until.findObject(s), ms) ?: run {
-        foto("falha-${System.currentTimeMillis()}")
+        foto("falha-${System.currentTimeMillis() % 100000}")
         throw AssertionError("não achei $s")
     }
     private fun tocar(texto: String) = achar(By.text(Pattern.compile(texto, Pattern.CASE_INSENSITIVE))).click()
@@ -126,14 +126,14 @@ class TelaTest {
         dadosDeTeste(ctx, bloqueio = true)
         Avisos.refazer(ctx)
         val discretos = avisos()
-        assertEquals(2, discretos.size)
+        assertEquals(discretos.joinToString("\n") { it.toString() + it.tudo() }, 2, discretos.size)
         discretos.forEach { semDadosPessoais(it) }
 
         // Com bloqueio e o celular escondendo conteúdo: completa por dentro, discreta na tela travada.
         shell("settings put secure lock_screen_allow_private_notifications 0")
         nm.cancelAll()
         val privados = avisos()
-        assertEquals(2, privados.size)
+        assertEquals(privados.joinToString("\n") { it.toString() + it.tudo() }, 2, privados.size)
         privados.forEach {
             assertEquals(Notification.VISIBILITY_PRIVATE, it.visibility)
             semDadosPessoais(it.publicVersion)
